@@ -18,7 +18,6 @@
     <div id="toast" class="toast" hidden></div>
     <div id="banner-error" class="alert alert--error" hidden></div>
 
-    <!-- Login -->
     <section id="view-login" class="view view--login">
       <div class="login-brand">
         <div class="brand-icon" aria-hidden="true">
@@ -47,7 +46,6 @@
       </div>
     </section>
 
-    <!-- Main tabs -->
     <section id="view-main" class="view" hidden>
       <div class="main-top">
         <p id="header-subtitle" class="main-device">—</p>
@@ -60,7 +58,6 @@
         <button type="button" class="tab" data-tab="cardmed" role="tab">CardMed</button>
       </nav>
 
-      <!-- Estado -->
       <div id="panel-status" class="panel tab-panel" role="tabpanel">
         <div class="toolbar">
           <button type="button" id="btn-refresh-dashboard" class="btn btn--primary btn--icon">
@@ -68,10 +65,14 @@
           </button>
           <span id="dashboard-meta" class="hint">Sin datos — pulsa Refrescar</span>
         </div>
+        <div id="nilo-node-bar" class="nilo-node-bar" hidden>
+          <span id="nilo-node-label"></span>
+          <button type="button" id="btn-nilo-node-health" class="btn btn--secondary btn--sm">Comprobar conexión</button>
+        </div>
+        <p id="nilo-node-health-result" class="hint" hidden></p>
         <div id="status-cards" class="card-grid"></div>
       </div>
 
-      <!-- WiFi -->
       <div id="panel-wifi" class="panel tab-panel" hidden role="tabpanel">
         <div class="toolbar">
           <button type="button" id="btn-wifi-scan" class="btn btn--primary btn--icon">
@@ -95,16 +96,16 @@
         <pre id="wifi-result" class="json-pre" hidden></pre>
       </div>
 
-      <!-- Cámara -->
       <div id="panel-camera" class="panel tab-panel" hidden role="tabpanel">
         <div class="camera-toolbar">
-          <button type="button" id="btn-camera-list" class="btn btn--secondary">Listar cámaras</button>
+          <button type="button" id="btn-camera-list" class="btn btn--primary">Listar cámaras</button>
           <select id="camera-select" class="input-select input-select--cam" aria-label="Cámara">
             <option value="">— Cámara —</option>
           </select>
           <button type="button" id="btn-camera-save" class="btn btn--secondary">Guardar</button>
           <button type="button" id="btn-camera-capture" class="btn btn--primary">Foto de prueba</button>
         </div>
+        <p id="camera-list-hint" class="hint" hidden></p>
         <div class="camera-grid">
           <div class="camera-preview">
             <p class="section-label">Vista previa</p>
@@ -123,40 +124,55 @@
         </div>
       </div>
 
-      <!-- CardMed -->
       <div id="panel-cardmed" class="panel tab-panel" hidden role="tabpanel">
-        <div class="cardmed-block cardmed-block--highlight">
-          <label for="capture-interval">Intervalo de captura (segundos)</label>
-          <p class="hint">Tiempo entre fotos automáticas. Por defecto 60 s.</p>
-          <div class="inline-row">
-            <input id="capture-interval" type="number" class="input-text input-text--narrow" min="1" max="86400" value="60">
-            <button type="button" id="btn-capture-interval-save" class="btn btn--primary">Guardar intervalo</button>
+        <div class="cardmed-actions">
+          <button type="button" id="btn-open-interval" class="btn btn--secondary btn--block">Configurar tiempo de captura</button>
+          <div id="interval-panel" class="cardmed-subpanel" hidden>
+            <label for="capture-interval">Intervalo (segundos)</label>
+            <div class="inline-row">
+              <input id="capture-interval" type="number" class="input-text input-text--narrow" min="1" max="86400" value="60">
+              <button type="button" id="btn-capture-interval-save" class="btn btn--primary">Guardar</button>
+            </div>
           </div>
         </div>
 
-        <div class="toolbar toolbar--wrap">
-          <button type="button" id="btn-cardmed-get" class="btn btn--secondary">Leer config</button>
-          <button type="button" id="btn-cardmed-qr" class="btn btn--secondary">Escanear QR (Pi)</button>
-          <button type="button" id="btn-cardmed-test" class="btn btn--primary">Probar</button>
-        </div>
-        <div class="cardmed-block">
-          <label for="cardmed-code">Código manual <span class="hint">SITE|Sala|op|loc</span></label>
-          <div class="inline-row">
-            <input id="cardmed-code" type="text" class="input-text" autocomplete="off">
-            <button type="button" id="btn-cardmed-save-code" class="btn btn--secondary">Guardar</button>
+        <div class="cardmed-mode">
+          <p class="section-label">Configurar dispositivo</p>
+          <div class="segmented" role="tablist">
+            <button type="button" class="segmented__btn segmented__btn--active" data-cardmed-mode="qr" role="tab">Escanear QR</button>
+            <button type="button" class="segmented__btn" data-cardmed-mode="manual" role="tab">Código manual</button>
           </div>
         </div>
-        <div class="cardmed-block">
-          <label for="cardmed-json">Config JSON</label>
-          <textarea id="cardmed-json" class="input-textarea" rows="4" placeholder='{"site_id":"..."}'></textarea>
-          <button type="button" id="btn-cardmed-save-json" class="btn btn--secondary">Guardar JSON</button>
+
+        <div id="cardmed-panel-qr" class="cardmed-subpanel">
+          <p class="hint">La cámara guardada en el Pi leerá el QR de CardMed.</p>
+          <button type="button" id="btn-cardmed-qr" class="btn btn--primary btn--block btn--lg">Escanear QR con la cámara del Pi</button>
         </div>
-        <div class="cardmed-block">
+
+        <div id="cardmed-panel-manual" class="cardmed-subpanel" hidden>
+          <label for="cardmed-code">Código <span class="hint">SITE|Sala|op|loc</span></label>
+          <div class="inline-row">
+            <input id="cardmed-code" type="text" class="input-text" autocomplete="off" placeholder="SITE|Sala|operador|ubicación">
+            <button type="button" id="btn-cardmed-save-code" class="btn btn--primary">Guardar código</button>
+          </div>
+        </div>
+
+        <details class="cardmed-advanced">
+          <summary>Config avanzada (JSON)</summary>
+          <textarea id="cardmed-json" class="input-textarea" rows="3" placeholder='{"site_id":"..."}'></textarea>
+          <button type="button" id="btn-cardmed-save-json" class="btn btn--secondary">Guardar JSON</button>
+        </details>
+
+        <div class="cardmed-subpanel">
           <p class="section-label">Config cargada</p>
           <pre id="cardmed-preview" class="json-pre">—</pre>
+          <button type="button" id="btn-cardmed-get" class="btn btn--secondary btn--sm">Actualizar vista</button>
         </div>
-        <div class="cardmed-block">
-          <p class="section-label">Resultado prueba</p>
+
+        <button type="button" id="btn-cardmed-test" class="btn btn--primary btn--block btn--lg btn--cta">Probar CardMed</button>
+
+        <div class="cardmed-subpanel">
+          <p class="section-label">Resultado de la prueba</p>
           <ol id="cardmed-steps" class="steps-list"></ol>
           <pre id="cardmed-test-result" class="json-pre" hidden></pre>
         </div>

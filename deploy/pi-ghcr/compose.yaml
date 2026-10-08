@@ -1,0 +1,39 @@
+# NiloCardmed en Raspberry Pi — imagen GHCR + red host (WiFi AP + STA).
+# Requiere scripts del host en ./scripts/ (install-host.sh los descarga).
+
+services:
+  nilocardmed:
+    container_name: ${NILOCARDMED_CONTAINER_NAME:-nilocardmed}
+    image: ${NILOCARDMED_IMAGE:-ghcr.io/neovisionsai/nilocardmed:latest}
+    network_mode: host
+    restart: unless-stopped
+    env_file:
+      - credentials.env
+    volumes:
+      - ${HOST_DATA_DIR:-/var/lib/nilocardmed/data}:/data
+      - ${HOST_LOG_DIR:-/var/lib/nilocardmed/logs}:/var/log/nilocardmed
+      - ${WIFI_HOST_SCRIPT:-./scripts/wifi-host.sh}:/host/scripts/wifi-host.sh:ro
+      - /var/run/dbus/system_bus_socket:/var/run/dbus/system_bus_socket:ro
+      - /etc/sudoers.d/nilocardmed-wifi:/etc/sudoers.d/nilocardmed-wifi:ro
+    group_add:
+      - video
+    device_cgroup_rules:
+      - "c 81:* rmw"
+      - "c 249:* rmw"
+    devices:
+      - /dev/bus/usb:/dev/bus/usb
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-m",
+          "nilocardmed.main",
+          "health",
+          "check",
+          "--exit-code",
+        ]
+      interval: 30s
+      timeout: 10s
+      start_period: 40s
+      retries: 3

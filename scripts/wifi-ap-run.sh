@@ -10,10 +10,11 @@ LOG_DIR="/var/log/nilocardmed/wifi-ap"
 
 STA_INTERFACE="${WIFI_STA_INTERFACE:-wlan0}"
 AP_INTERFACE="${WIFI_AP_INTERFACE:-uap0}"
-AP_IP="${WIFI_AP_IP:-192.168.4.1}"
+AP_IP="${WIFI_AP_IP:-192.192.192.192}"
 AP_CIDR="${WIFI_AP_CIDR:-24}"
 AP_SSID_PREFIX="${WIFI_AP_SSID_PREFIX:-Nilocardmed-Config}"
 WIFI_COUNTRY="${WIFI_COUNTRY_CODE:-ES}"
+AP_DHCP_RANGE=""
 
 # Rellenados por prepare_ap_core
 AP_SSID=""
@@ -31,6 +32,13 @@ read_env_value() {
   grep -E "^${key}=" "${file}" 2>/dev/null | tail -1 | cut -d= -f2- | sed 's/^"//;s/"$//' || return 1
 }
 
+ap_dhcp_range() {
+  local ip="${1:-192.192.192.192}"
+  local a b c _d
+  IFS=. read -r a b c _d <<< "${ip}"
+  echo "${a}.${b}.${c}.10,${a}.${b}.${c}.100,255.255.255.0,12h"
+}
+
 load_deploy_env() {
   if [[ -f "${INSTALL_DIR}/deploy.env" ]]; then
     # shellcheck disable=SC1091
@@ -38,10 +46,11 @@ load_deploy_env() {
   fi
   STA_INTERFACE="${WIFI_STA_INTERFACE:-wlan0}"
   AP_INTERFACE="${WIFI_AP_INTERFACE:-uap0}"
-  AP_IP="${WIFI_AP_IP:-192.168.4.1}"
+  AP_IP="${WIFI_AP_IP:-192.192.192.192}"
   AP_CIDR="${WIFI_AP_CIDR:-24}"
   AP_SSID_PREFIX="${WIFI_AP_SSID_PREFIX:-Nilocardmed-Config}"
   WIFI_COUNTRY="${WIFI_COUNTRY_CODE:-ES}"
+  AP_DHCP_RANGE="$(ap_dhcp_range "${AP_IP}")"
 }
 
 resolve_ap_password() {
@@ -272,7 +281,7 @@ bind-dynamic
 listen-address=${AP_IP}
 port=0
 dhcp-authoritative
-dhcp-range=192.168.4.10,192.168.4.50,255.255.255.0,12h
+dhcp-range=${AP_DHCP_RANGE}
 dhcp-option=3,${AP_IP}
 dhcp-option=6,${AP_IP}
 no-hosts
@@ -286,7 +295,7 @@ except-interface=lo
 listen-address=${AP_IP}
 port=0
 dhcp-authoritative
-dhcp-range=192.168.4.10,192.168.4.50,255.255.255.0,12h
+dhcp-range=${AP_DHCP_RANGE}
 dhcp-option=3,${AP_IP}
 dhcp-option=6,${AP_IP}
 no-hosts
@@ -300,7 +309,7 @@ write_dnsmasq_conf_minimal() {
   cat >"${conf}" <<EOF
 interface=${AP_INTERFACE}
 port=0
-dhcp-range=192.168.4.10,192.168.4.50,255.255.255.0,12h
+dhcp-range=${AP_DHCP_RANGE}
 dhcp-option=3,${AP_IP}
 dhcp-option=6,${AP_IP}
 no-hosts
@@ -387,7 +396,7 @@ start_dnsmasq_cli_fallback() {
     --dhcp-authoritative \
     --dhcp-broadcast \
     --log-dhcp \
-    --dhcp-range=192.168.4.10,192.168.4.50,255.255.255.0,12h \
+    --dhcp-range=${AP_DHCP_RANGE} \
     --dhcp-option=3,"${AP_IP}" \
     --dhcp-option=6,"${AP_IP}" \
     -x "${RUN_DIR}/dnsmasq.pid" \
@@ -504,9 +513,13 @@ start_udhcpd() {
   fi
 
   mkdir -p "${LOG_DIR}" "${RUN_DIR}" "${CONFIG_DIR}"
+  local a b c _d u_start u_end
+  IFS=. read -r a b c _d <<< "${AP_IP}"
+  u_start="${a}.${b}.${c}.10"
+  u_end="${a}.${b}.${c}.100"
   cat >"${conf}" <<EOF
-start 192.168.4.10
-end 192.168.4.50
+start ${u_start}
+end ${u_end}
 interface ${AP_INTERFACE}
 max_leases 50
 remaining yes

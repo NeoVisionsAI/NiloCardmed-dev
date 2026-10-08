@@ -25,6 +25,7 @@ from nilocardmed.resilience.handlers import handle_health_status
 from nilocardmed.system.handlers import (
     handle_battery_status,
     handle_device_status,
+    handle_nilo_node_health,
     handle_events_list,
     handle_sampler_history,
     handle_storage_status,
@@ -113,6 +114,8 @@ def handle_camera_list(ctx: CommandContext, request: CommandRequest) -> dict[str
     service = CameraService(config.camera, data_dir=ctx.env.data_dir)
     try:
         cameras = service.list_cameras(include_non_capture=bool(include))
+        if not cameras and not include:
+            cameras = service.list_cameras(include_non_capture=True)
     except CameraError as exc:
         raise BluetoothCommandError("camera_error", str(exc)) from exc
     return {"cameras": [_camera_device_to_dict(device) for device in cameras]}
@@ -427,6 +430,7 @@ def register_operation_handlers(router) -> None:
         ("cardmed_test", handle_cardmed_test, ["probar_cardmed", "test_cardmed", "probar"]),
         ("health_status", handle_health_status, ["health", "system_health"]),
         ("device_status", handle_device_status, ["dashboard", "status_panel"]),
+        ("nilo_node_health", handle_nilo_node_health, ["check_nilo_node", "nilo_node_check"]),
         ("system_info", handle_system_info, []),
         ("battery_status", handle_battery_status, ["power_status", "battery"]),
         ("storage_status", handle_storage_status, []),

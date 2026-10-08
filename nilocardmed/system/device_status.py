@@ -14,6 +14,7 @@ from nilocardmed.config.manager import ConfigManager
 from nilocardmed.sampler.window import evaluate_window
 from nilocardmed.storage.manager import StorageManager
 from nilocardmed.system.power import collect_battery_status
+from nilocardmed.system.nilo_node import build_nilo_node_status
 from nilocardmed.system.public_ip import collect_network_addresses
 from nilocardmed.system.thermal import collect_cpu_temperature
 from nilocardmed.telemetry.store import telemetry
@@ -56,6 +57,8 @@ def camera_status(ctx: CommandContext) -> dict[str, Any]:
 
     try:
         cameras = service.list_cameras(include_non_capture=False)
+        if not cameras:
+            cameras = service.list_cameras(include_non_capture=True)
     except CameraError as exc:
         return {
             "connected": False,
@@ -124,11 +127,15 @@ def build_device_status(ctx: CommandContext) -> dict[str, Any]:
         **network,
     }
 
+    nilo_node = build_nilo_node_status(wifi, config.nilo_node)
+
     return {
         "device_name": config.bluetooth.device_name,
         "version": __version__,
         "wifi": wifi,
         "network": network,
+        "nilo_node": nilo_node,
+        "provisioning_url": f"http://{config.http.ap_ip}:{config.http.port}/",
         "power": collect_battery_status(),
         "system": system,
         "sampling": sampling,

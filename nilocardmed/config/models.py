@@ -547,6 +547,17 @@ class CameraSettings(BaseModel):
     capture_retry_delay_seconds: float = Field(default=2.0, ge=0.5, le=15.0)
 
 
+class NiloNodeSettings(BaseModel):
+    """Comprobación de enlace con Nilo-Node (WiFi cuyo SSID contiene nilo + node)."""
+
+    health_path: str = "/health"
+    health_base_url: str | None = Field(
+        default=None,
+        description="URL base override; si None se usa http://{gateway WiFi}",
+    )
+    timeout_seconds: int = Field(default=8, ge=1, le=60)
+
+
 class HttpSettings(BaseModel):
     """Servidor HTTP local de aprovisionamiento (WiFi AP)."""
 
@@ -554,11 +565,11 @@ class HttpSettings(BaseModel):
     host: str = "0.0.0.0"
     port: int = Field(default=8080, ge=1, le=65535)
     bind_ap_only: bool = Field(
-        default=False,
+        default=True,
         description="Si true, intenta enlazar solo a ap_ip; fallback a host si uap0 no está lista",
     )
     ap_interface: str = "uap0"
-    ap_ip: str = "192.168.4.1"
+    ap_ip: str = "192.192.192.192"
     device_label: str = "Nilocardmed"
     cors_allow_origin: str = "*"
 
@@ -575,6 +586,7 @@ class AppConfig(BaseModel):
     storage: StorageSettings = Field(default_factory=StorageSettings)
     camera: CameraSettings = Field(default_factory=CameraSettings)
     http: HttpSettings = Field(default_factory=HttpSettings)
+    nilo_node: NiloNodeSettings = Field(default_factory=NiloNodeSettings)
 
 
 class EnvironmentSettings(BaseSettings):
@@ -606,6 +618,7 @@ class EnvironmentSettings(BaseSettings):
     storage: StorageSettings = Field(default_factory=StorageSettings)
     camera: CameraSettings = Field(default_factory=CameraSettings)
     http: HttpSettings = Field(default_factory=HttpSettings)
+    nilo_node: NiloNodeSettings = Field(default_factory=NiloNodeSettings)
 
     @property
     def config_path(self) -> Path:
@@ -631,6 +644,7 @@ class EnvironmentSettings(BaseSettings):
             "storage",
             "camera",
             "http",
+            "nilo_node",
         ):
             section_env = getattr(self, section_name)
             section_merged = getattr(merged, section_name)

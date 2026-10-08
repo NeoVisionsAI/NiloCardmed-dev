@@ -519,7 +519,7 @@ ensure_wifi_ap_host_ready() {
     return 0
   fi
 
-  log_info "=== WiFi AP concurrente (Nilocardmed-Config, 192.168.4.1) ==="
+  log_info "=== WiFi AP concurrente (Nilocardmed-Config, ${WIFI_AP_IP:-192.192.192.192}) ==="
   INSTALL_DIR="${install_dir}"   bash "${script}" || log_warn "ensure-wifi-ap falló — revisa hostapd/dnsmasq"
 }
 
@@ -724,7 +724,7 @@ verify_http_provisioning() {
   fi
 
   if curl -sf --connect-timeout 5 "http://127.0.0.1:8080/api/status" >/dev/null 2>&1; then
-    log_info "HTTP aprovisionamiento OK → http://192.168.4.1:8080/api/status"
+    log_info "HTTP aprovisionamiento OK → http://${WIFI_AP_IP:-192.192.192.192}:8080/api/status"
     return 0
   fi
 

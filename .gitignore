@@ -150,6 +150,8 @@ activemq-data/
 # Environments
 .env
 .envrc
+deploy/pi-ghcr/credentials.env
+deploy/pi-ghcr/.nilocardmed-configured
 .venv
 env/
 venv/

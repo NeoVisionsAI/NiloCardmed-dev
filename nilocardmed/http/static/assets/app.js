@@ -73,7 +73,7 @@
     }
     const msg = String(err.message || err);
     if (msg.includes("Failed to fetch") || msg.includes("NetworkError")) {
-      return "No se pudo contactar con el Pi. Conecta la tablet al AP Nilocardmed-Config-xxxx.";
+      return "No se pudo contactar con el Pi. Conecta la tablet al AP Nilocardmed-Config-xxxx (http://192.192.192.192:8080).";
     }
     return msg;
   }
@@ -190,6 +190,8 @@
     const wifiConnected = wifi.connected === true;
     const privateIp = network.private_ip || wifi.ip_address || null;
     const publicIp = network.public_ip || null;
+    const niloNode = data?.nilo_node || {};
+    updateNiloNodeBar(niloNode);
 
     const cards = [
       {
@@ -229,7 +231,15 @@
           ["Conectada", camera.connected ? "Sí" : "No", camera.connected],
           ["Detectadas", camera.cameras_count != null ? String(camera.cameras_count) : NA],
           ["Guardada", camera.saved_device_present ? "Sí" : "No", camera.saved_device_present],
-          ["Dispositivo", camera.saved_device || NA],
+          ["Dispositivo", camera.saved_device || camera.active_device || NA],
+          ...(camera.error ? [["Detalle", camera.error]] : []),
+        ],
+      },
+      {
+        title: "Nilo-Node",
+        rows: [
+          ["Enlace", niloNode.connected ? "Conectado" : "No conectado", niloNode.connected],
+          ["SSID", niloNode.connected ? (niloNode.ssid || NA) : NA],
         ],
       },
       {
@@ -277,6 +287,19 @@
       return cmd.data || cmd;
     }
     throw new Error(res.data?.detail || res.data?.error || "No se pudo cargar el panel");
+  }
+
+  function updateNiloNodeBar(niloNode) {
+    const bar = $("#nilo-node-bar");
+    const label = $("#nilo-node-label");
+    if (!bar || !label) return;
+    if (niloNode.connected) {
+      label.textContent = `Conectado a Nilo-Node (${niloNode.ssid || "WiFi"})`;
+      show(bar);
+    } else {
+      hide(bar);
+      hide($("#nilo-node-health-result"));
+    }
   }
 
   async function refreshDashboard() {
@@ -334,6 +357,12 @@
     if (panel) show(panel);
     if (tabId === "wifi" && $("#wifi-ssid").options.length <= 1) {
       $("#btn-wifi-scan").click();
+    }
+    if (token && tabId === "camera") {
+      $("#btn-camera-list").click();
+    }
+    if (token && tabId === "cardmed") {
+      $("#btn-cardmed-get").click();
     }
   }
 
@@ -503,6 +532,28 @@
   // --- Estado ---
   $("#btn-refresh-dashboard").addEventListener("click", () => runQueued(refreshDashboard));
 
+  $("#btn-nilo-node-health").addEventListener("click", () => runQueued(async () => {
+    const resultEl = $("#nilo-node-health-result");
+    hide(resultEl);
+    try {
+      toast("Comprobando /health en Nilo-Node…");
+      const res = await apiCommand("nilo_node_health", {}, TIMEOUT.command);
+      const data = res.data || {};
+      const ok = data.ok === true;
+      resultEl.textContent = ok
+        ? `OK — ${data.health_url || "/health"} (${data.status_code || 200})`
+        : `Fallo — ${data.error || data.health_url || "sin respuesta"}`;
+      resultEl.className = ok ? "hint hint--ok" : "hint hint--warn";
+      show(resultEl);
+      toast(ok ? "Nilo-Node responde correctamente." : "Nilo-Node no respondió al health check.");
+    } catch (e) {
+      resultEl.textContent = formatError(e);
+      resultEl.className = "hint hint--warn";
+      show(resultEl);
+      setBanner(formatError(e));
+    }
+  }));
+
   // --- WiFi ---
   $("#btn-wifi-scan").addEventListener("click", () => runQueued(async () => {
     const hint = $("#wifi-scan-hint");
@@ -575,6 +626,8 @@
   }
 
   $("#btn-camera-list").addEventListener("click", () => runQueued(async () => {
+    const hint = $("#camera-list-hint");
+    hide(hint);
     try {
       const [listRes, devRes] = await Promise.all([
         apiCommand("camera_list", {}),
@@ -587,6 +640,10 @@
         ["Cámaras", String(cameras.length)],
         ["Guardada", saved || NA],
       ]);
+      if (cameras.length === 0) {
+        hint.textContent = "No se detectaron cámaras. Comprueba USB, permisos video en Docker y ejecuta update.sh en la Pi.";
+        show(hint);
+      }
       toast(`${cameras.length} cámara(s) listada(s).`);
     } catch (e) {
       setBanner(formatError(e));
@@ -636,6 +693,24 @@
   }));
 
   // --- CardMed ---
+  $("#btn-open-interval").addEventListener("click", () => {
+    const panel = $("#interval-panel");
+    panel.hidden = !panel.hidden;
+  });
+
+  $$(".segmented__btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const mode = btn.dataset.cardmedMode;
+      $$(".segmented__btn").forEach((b) => {
+        b.classList.toggle("segmented__btn--active", b.dataset.cardmedMode === mode);
+      });
+      hide($("#cardmed-panel-qr"));
+      hide($("#cardmed-panel-manual"));
+      if (mode === "qr") show($("#cardmed-panel-qr"));
+      if (mode === "manual") show($("#cardmed-panel-manual"));
+    });
+  });
+
   $("#btn-capture-interval-save").addEventListener("click", () => runQueued(async () => {
     const raw = $("#capture-interval").value.trim();
     const interval = parseInt(raw, 10);
@@ -730,4 +805,5 @@
   } else {
     showView("login");
   }
+
 })();

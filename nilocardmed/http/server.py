@@ -107,6 +107,8 @@ class ProvisioningHttpHandler(BaseHTTPRequestHandler):
             return
         if path == "/api/status":
             config = self.config_manager.load()
+            ap_ip = config.http.ap_ip or self.http_settings.ap_ip
+            port = config.http.port
             self._send_json(
                 200,
                 {
@@ -114,6 +116,8 @@ class ProvisioningHttpHandler(BaseHTTPRequestHandler):
                     "device": self.http_settings.device_label,
                     "device_name": config.bluetooth.device_name,
                     "version": __version__,
+                    "provisioning_url": f"http://{ap_ip}:{port}/",
+                    "provisioning_ip": ap_ip,
                 },
             )
             return

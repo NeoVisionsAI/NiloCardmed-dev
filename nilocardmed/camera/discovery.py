@@ -185,6 +185,13 @@ def is_physical_camera(
     return False
 
 
+def _keep_if_capture_unknown_identity(device: CameraDevice) -> bool:
+    """Acepta cámara USB cuando v4l2-ctl falla (permisos/contenedor) pero el nodo captura."""
+    if is_internal_v4l2_device(device):
+        return False
+    return bool(device.supports_capture)
+
+
 def _dedupe_physical_cameras(devices: list[CameraDevice]) -> list[CameraDevice]:
     """Un nodo por cámara física (p. ej. /dev/video0 y /dev/video1 del mismo USB)."""
     grouped: dict[tuple[str, str], CameraDevice] = {}
@@ -275,6 +282,8 @@ def list_cameras(
                     timeout=discovery_timeout_seconds,
                 )
                 if not is_physical_camera(device, v4l2_identity=identity):
+                    if identity == (None, None, None) and _keep_if_capture_unknown_identity(device):
+                        physical.append(device)
                     continue
             else:
                 # Confirmar que responde (evita nodos USB obsoletos tras desenchufar).
@@ -284,6 +293,8 @@ def list_cameras(
                     timeout=discovery_timeout_seconds,
                 )
                 if identity == (None, None, None):
+                    if _keep_if_capture_unknown_identity(device):
+                        physical.append(device)
                     continue
             if identity and identity[0]:
                 driver_name, bus_info, card_type = identity

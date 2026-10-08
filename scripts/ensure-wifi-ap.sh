@@ -37,7 +37,7 @@ require_command hostapd
 require_command dnsmasq
 require_command ip
 
-log_info "Configurando AP WiFi concurrente (${WIFI_AP_INTERFACE:-uap0}, ${WIFI_AP_IP:-192.168.4.1})"
+log_info "Configurando AP WiFi concurrente (${WIFI_AP_INTERFACE:-uap0}, ${WIFI_AP_IP:-192.192.192.192})"
 
 mkdir -p /etc/nilocardmed/wifi-ap
 mkdir -p /run/nilocardmed/wifi-ap
