@@ -14,7 +14,8 @@ ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1 \
     NILOCARDMED_DATA_DIR=${DATA_DIR} \
-    NILOCARDMED_LOG_DIR=${LOG_DIR}
+    NILOCARDMED_LOG_DIR=${LOG_DIR} \
+    DEBIAN_FRONTEND=noninteractive
 
 # Runtime apt (permanecen en la imagen)
 RUN apt-get update \
