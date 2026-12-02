@@ -1,11 +1,9 @@
 #!/usr/bin/env bash
-# Un comando: BLE listo para conectar + URLs / navegador para la GUI en el monitor.
+# Un solo comando: servicio arriba + BLE listo para NiloNode + GUI web para el resto.
 #
-#   ./pi-ready.sh              # ble + comprobar HTTP + abrir GUI si hay escritorio
-#   ./pi-ready.sh ble          # solo Bluetooth (host + contenedor)
-#   ./pi-ready.sh web          # solo HTTP (reinicia si hace falta) + abrir navegador
-#   ./pi-ready.sh web --local  # en el monitor: escucha en 0.0.0.0 (127.0.0.1 usable)
-#   ./pi-ready.sh status       # estado rápido
+#   ./pi-ready.sh              # TODO listo (tras una vez: sudo ./update.sh)
+#   ./pi-ready.sh ble|web|status
+#   ./pi-ready.sh --no-browser   # no abrir Chromium en el monitor
 set -euo pipefail
 
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -18,13 +16,27 @@ RAW="https://raw.githubusercontent.com/${RAW_REPO}/${RAW_BRANCH}"
 # shellcheck source=configure-lib.sh
 source "${DIR}/configure-lib.sh"
 
+NO_BROWSER=false
+for arg in "$@"; do
+  [[ "${arg}" == "--no-browser" ]] && NO_BROWSER=true
+done
+
 usage() {
-  sed -n '2,12p' "$0"
+  cat <<'EOF'
+Uso: ./pi-ready.sh [all|ble|web|status] [--no-browser]
+
+  ./pi-ready.sh
+      Deja NiloCardmed operativo: contenedor, HTTP (web), Bluetooth (GATT).
+      WiFi AP del Pi si está instalado. Abre el navegador en el monitor si hay escritorio.
+      El resto de la configuración (WiFi hospital, CardMed, muestreo…) solo en la web.
+
+Requisito previo (una sola vez en Pi nueva): sudo ./update.sh
+EOF
 }
 
 need_config() {
   if [[ ! -f "${CRED}" ]]; then
-    echo "Falta ${CRED} — ejecuta: sudo ./update.sh"
+    echo "Falta configuración — ejecuta una vez: sudo ./update.sh"
     exit 1
   fi
 }
@@ -42,8 +54,27 @@ ensure_host_scripts() {
   fi
 }
 
-enable_bluetooth_flags() {
+_update_deploy_env() {
+  local key="$1" val="$2"
+  local deploy_file="${INSTALL_DIR}/deploy.env"
+  if [[ -w "${deploy_file}" ]]; then
+    configure_update_env_file "${deploy_file}" "${key}" "${val}"
+  else
+    sudo bash -c "
+      # shellcheck source=configure-lib.sh
+      source \"${DIR}/configure-lib.sh\"
+      configure_update_env_file \"${deploy_file}\" \"${key}\" \"${val}\"
+    "
+  fi
+}
+
+enable_runtime_flags() {
   configure_update_env_file "${CRED}" "NILOCARDMED_BLUETOOTH__ENABLED" "true"
+  configure_update_env_file "${CRED}" "NILOCARDMED_HTTP__ENABLED" "true"
+  # Monitor / LAN: la web responde en 127.0.0.1 (no hace falta AP solo para configurar)
+  configure_update_env_file "${CRED}" "NILOCARDMED_HTTP__BIND_AP_ONLY" "false"
+  configure_update_env_file "${CRED}" "NILOCARDMED_HTTP__HOST" "0.0.0.0"
+
   local deploy_file="${INSTALL_DIR}/deploy.env"
   sudo mkdir -p "${INSTALL_DIR}"
   if [[ ! -f "${deploy_file}" ]]; then
@@ -58,17 +89,13 @@ WIFI_STA_INTERFACE=wlan0
 WIFI_AP_SSID_PREFIX=Nilocardmed-Config
 EOF
   fi
-  if [[ -w "${deploy_file}" ]]; then
-    configure_update_env_file "${deploy_file}" "ENABLE_BLUETOOTH" "true"
-    configure_update_env_file "${deploy_file}" "BLUETOOTH_ENABLED" "true"
-  else
-    sudo bash -c "
-      # shellcheck source=configure-lib.sh
-      source \"${DIR}/configure-lib.sh\"
-      configure_update_env_file \"${deploy_file}\" \"ENABLE_BLUETOOTH\" \"true\"
-      configure_update_env_file \"${deploy_file}\" \"BLUETOOTH_ENABLED\" \"true\"
-    "
-  fi
+  _update_deploy_env "ENABLE_BLUETOOTH" "true"
+  _update_deploy_env "BLUETOOTH_ENABLED" "true"
+}
+
+start_host_services() {
+  sudo systemctl start bluetooth.service 2>/dev/null || true
+  sudo systemctl start nilocardmed-wifi-ap.service 2>/dev/null || true
 }
 
 restart_app() {
@@ -86,7 +113,7 @@ wait_http() {
   port="$(configure_read_env_value "${CRED}" NILOCARDMED_HTTP__PORT || echo 8080)"
   for url in "http://127.0.0.1:${port}/api/status" \
     "http://192.192.192.192:${port}/api/status"; do
-    if curl -fsS --max-time 3 "${url}" >/dev/null 2>&1; then
+    if curl -fsS --max-time 4 "${url}" >/dev/null 2>&1; then
       echo "${url%/api/status}/"
       return 0
     fi
@@ -94,90 +121,122 @@ wait_http() {
   return 1
 }
 
-cmd_ble() {
+read_login_password() {
+  configure_read_env_value "${CRED}" NILOCARDMED_CONNECTION_PASSWORD || \
+    configure_read_env_value "${CRED}" NILOCARDMED_BLUETOOTH__PASSWORD || echo "0000"
+}
+
+open_browser() {
+  local url="$1"
+  [[ "${NO_BROWSER}" == true ]] && return 0
+  if [[ -z "${DISPLAY:-}" && -z "${WAYLAND_DISPLAY:-}" ]]; then
+    return 0
+  fi
+  if command -v chromium-browser >/dev/null 2>&1; then
+    chromium-browser "${url}" >/dev/null 2>&1 &
+  elif command -v chromium >/dev/null 2>&1; then
+    chromium "${url}" >/dev/null 2>&1 &
+  elif command -v xdg-open >/dev/null 2>&1; then
+    xdg-open "${url}" >/dev/null 2>&1 &
+  fi
+}
+
+cmd_ready() {
   need_config
   ensure_host_scripts
-  echo "[pi-ready] Activando Bluetooth en configuración y contenedor…"
-  enable_bluetooth_flags
+  echo "[pi-ready] Preparando NiloCardmed (BLE + web)…"
+  enable_runtime_flags
+  start_host_services
   sudo INSTALL_DIR="${INSTALL_DIR}" ENV_FILE="${CRED}" \
     bash "${INSTALL_DIR}/scripts/ensure-bluetooth-powered.sh" || true
   restart_app
-  sleep 3
+
+  local port base name pwd i
+  port="$(configure_read_env_value "${CRED}" NILOCARDMED_HTTP__PORT || echo 8080)"
+  base=""
+  for i in 1 2 3 4 5 6 7 8 9 10; do
+    if base="$(wait_http 2>/dev/null)"; then
+      break
+    fi
+    sleep 2
+  done
+  [[ -z "${base}" ]] && base="http://127.0.0.1:${port}/"
+
+  name="$(configure_read_env_value "${CRED}" NILOCARDMED_BLUETOOTH__DEVICE_NAME || echo NiloCardmed)"
+  pwd="$(read_login_password)"
+
+  echo ""
+  echo "════════════════ NiloCardmed listo ════════════════"
+  echo "  Estado:     contenedor + HTTP + Bluetooth activados"
+  echo ""
+  echo "  WEB (configura aquí WiFi, CardMed, cámara, etc.):"
+  echo "    URL:        ${base}"
+  echo "    Contraseña: ${pwd}"
+  echo ""
+  echo "  BLE (NiloNode / emparejamiento sin AP hospital):"
+  echo "    Nombre:     ${name}"
+  echo "    Auth BLE:   misma contraseña que la web"
+  echo ""
+  echo "  Comprueba GATT: docker logs nilocardmed 2>&1 | grep backend | tail -1"
+  echo "  (debe ser bluez, no mock)"
+  echo "═════════════════════════════════════════════════"
+  echo ""
+  echo "A partir de aquí solo necesitas la web (o BLE desde NiloNode)."
+
+  open_browser "${base}"
+}
+
+cmd_ble() {
+  need_config
+  ensure_host_scripts
+  enable_runtime_flags
+  sudo INSTALL_DIR="${INSTALL_DIR}" ENV_FILE="${CRED}" \
+    bash "${INSTALL_DIR}/scripts/ensure-bluetooth-powered.sh" || true
+  restart_app
+  sleep 2
   local name pwd
   name="$(configure_read_env_value "${CRED}" NILOCARDMED_BLUETOOTH__DEVICE_NAME || echo NiloCardmed)"
-  pwd="$(configure_read_env_value "${CRED}" NILOCARDMED_CONNECTION_PASSWORD || \
-    configure_read_env_value "${CRED}" NILOCARDMED_BLUETOOTH__PASSWORD || echo '0000')"
-  echo ""
-  echo "════════ BLE listo para conectar ════════"
-  echo "  Nombre visible (escaneo): ${name}"
-  echo "  Contraseña auth (BLE/web): ${pwd}"
-  echo "  GATT: servicio Nordic UART (ver docs BLE)"
-  echo "  Host:   sudo bluetoothctl show"
-  echo "  App:    docker logs nilocardmed 2>&1 | grep -i 'backend=bluez\\|GATT\\|mock' | tail -5"
-  echo "══════════════════════════════════════════"
+  pwd="$(read_login_password)"
+  echo "BLE listo — nombre: ${name}, contraseña: ${pwd}"
 }
 
 cmd_web() {
-  local local_bind=false
-  [[ "${2:-}" == "--local" ]] && local_bind=true
   need_config
-  if [[ "${local_bind}" == true ]]; then
-    echo "[pi-ready] Modo monitor: HTTP en todas las interfaces (127.0.0.1)"
-    configure_update_env_file "${CRED}" "NILOCARDMED_HTTP__BIND_AP_ONLY" "false"
-    configure_update_env_file "${CRED}" "NILOCARDMED_HTTP__HOST" "0.0.0.0"
-    restart_app
-    sleep 2
-  fi
+  configure_update_env_file "${CRED}" "NILOCARDMED_HTTP__ENABLED" "true"
+  configure_update_env_file "${CRED}" "NILOCARDMED_HTTP__BIND_AP_ONLY" "false"
+  configure_update_env_file "${CRED}" "NILOCARDMED_HTTP__HOST" "0.0.0.0"
+  restart_app
+  sleep 3
   local base port pwd
   port="$(configure_read_env_value "${CRED}" NILOCARDMED_HTTP__PORT || echo 8080)"
-  if base="$(wait_http 2>/dev/null)"; then
-    :
-  else
-    echo "[pi-ready] HTTP aún no responde; arrancando contenedor…"
-    restart_app
-    sleep 4
-    base="$(wait_http)" || base="http://127.0.0.1:${port}/"
-  fi
-  pwd="$(configure_read_env_value "${CRED}" NILOCARDMED_CONNECTION_PASSWORD || \
-    configure_read_env_value "${CRED}" NILOCARDMED_BLUETOOTH__PASSWORD || echo '0000')"
-  echo ""
-  echo "════════ GUI de configuración ════════"
-  echo "  URL:        ${base}"
-  echo "  Contraseña: ${pwd}"
-  echo "  También:    http://192.192.192.192:${port}/ (si el AP está activo)"
-  echo "═══════════════════════════════════════"
-  if [[ -n "${DISPLAY:-}" ]] || [[ -n "${WAYLAND_DISPLAY:-}" ]]; then
-    if command -v chromium-browser >/dev/null 2>&1; then
-      chromium-browser "${base}" >/dev/null 2>&1 &
-    elif command -v chromium >/dev/null 2>&1; then
-      chromium "${base}" >/dev/null 2>&1 &
-    elif command -v xdg-open >/dev/null 2>&1; then
-      xdg-open "${base}" >/dev/null 2>&1 &
-    else
-      echo "[pi-ready] Instala chromium-browser o abre la URL a mano en el navegador."
-    fi
-  else
-    echo "[pi-ready] Sin DISPLAY — abre el navegador en la Pi y ve a la URL de arriba."
-  fi
+  base="$(wait_http 2>/dev/null)" || base="http://127.0.0.1:${port}/"
+  pwd="$(read_login_password)"
+  echo "Web: ${base}  contraseña: ${pwd}"
+  open_browser "${base}"
 }
 
 cmd_status() {
   need_config
-  systemctl is-active nilocardmed.service 2>/dev/null || docker ps --filter name=nilocardmed --format '{{.Status}}' || true
-  systemctl is-active nilocardmed-wifi-ap.service 2>/dev/null || true
+  docker ps --filter name=nilocardmed --format 'Contenedor: {{.Status}}' 2>/dev/null || true
+  systemctl is-active nilocardmed.service 2>/dev/null && echo "systemd nilocardmed: active" || true
+  systemctl is-active nilocardmed-wifi-ap.service 2>/dev/null && echo "AP WiFi: active" || true
   bluetoothctl show 2>/dev/null | grep -E 'Name|Alias|Powered|Discoverable' || true
-  wait_http && echo "HTTP OK" || echo "HTTP no responde"
+  wait_http && echo "HTTP: OK" || echo "HTTP: no responde — ejecuta ./pi-ready.sh"
 }
 
-CMD="${1:-all}"
+ARGS=()
+for a in "$@"; do
+  [[ "${a}" != "--no-browser" ]] && ARGS+=("${a}")
+done
+CMD="${ARGS[0]:-all}"
+
 case "${CMD}" in
   -h|--help) usage; exit 0 ;;
   ble) cmd_ble ;;
-  web) cmd_web "$@" ;;
+  web) cmd_web ;;
   status) cmd_status ;;
-  all)
-    cmd_ble
-    cmd_web "$2"
+  all|ready|"")
+    cmd_ready
     ;;
   *)
     echo "Comando desconocido: ${CMD}"
