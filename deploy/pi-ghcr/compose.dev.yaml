@@ -1,0 +1,13 @@
+# Desarrollo en Pi: monta el código Python del host (sin docker build en cada cambio).
+# Requiere una imagen con deps ya construida (./build-on-pi.sh al menos una vez).
+#
+#   export NILOCARDMED_LIVE_SRC=/home/pi/.cache/nilocardmed-src
+#   docker compose -f compose.yaml -f compose.dev.yaml up -d --force-recreate
+#   # tras editar nilocardmed/: docker compose restart nilocardmed
+
+services:
+  nilocardmed:
+    environment:
+      PYTHONPATH: /app
+    volumes:
+      - ${NILOCARDMED_LIVE_SRC:?define NILOCARDMED_LIVE_SRC (ruta al clone con nilocardmed/)}/nilocardmed:/app/nilocardmed:ro

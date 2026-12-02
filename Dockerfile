@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
 ARG PYTHON_IMAGE=python:3.11-slim-bookworm
-FROM ${PYTHON_IMAGE} AS runtime
+FROM ${PYTHON_IMAGE} AS system
 
 ARG APP_USER=nilocardmed
 ARG APP_UID=1000
@@ -18,7 +18,9 @@ ENV PYTHONUNBUFFERED=1 \
     DEBIAN_FRONTEND=noninteractive
 
 # Runtime apt (permanecen en la imagen)
-RUN apt-get update \
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
+    --mount=type=cache,target=/var/lib/apt,sharing=locked \
+    apt-get update \
     && apt-get install -y --no-install-recommends \
         tini \
         v4l-utils \
@@ -46,13 +48,15 @@ RUN groupadd --gid "${APP_GID}" "${APP_USER}" \
 
 WORKDIR ${APP_HOME}
 
-COPY docker/entrypoint.sh /usr/local/bin/entrypoint.sh
+# Capa pesada (apt build + pip + BLE). Solo se reconstruye si cambian deps/Dockerfile de esta etapa.
+FROM system AS python-deps
+
 COPY docker/install-ble-deps.sh /tmp/install-ble-deps.sh
 COPY pyproject.toml requirements.txt README.md ./
 
-# Capa cacheada: compilación ARM (Pillow, dbus-python, PyGObject, bluezero).
-# CI: docker build -f docker/Dockerfile.ble-deps-test .
-RUN --mount=type=cache,target=/root/.cache/pip \
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
+    --mount=type=cache,target=/var/lib/apt,sharing=locked \
+    --mount=type=cache,target=/root/.cache/pip \
     chmod +x /tmp/install-ble-deps.sh \
     && apt-get update \
     && apt-get install -y --no-install-recommends \
@@ -86,12 +90,22 @@ RUN --mount=type=cache,target=/root/.cache/pip \
         gobject-introspection \
     && rm -rf /var/lib/apt/lists/*
 
+# Imagen final: solo pip install . cuando cambia nilocardmed/
+FROM python-deps AS app
+
+ARG APP_USER=nilocardmed
+ARG APP_UID=1000
+ARG APP_GID=1000
+ARG APP_HOME=/app
+ARG DATA_DIR=/data
+ARG LOG_DIR=/var/log/nilocardmed
+
+COPY docker/entrypoint.sh /usr/local/bin/entrypoint.sh
 COPY nilocardmed ./nilocardmed
 
 RUN --mount=type=cache,target=/root/.cache/pip \
-    pip install --no-deps --no-cache-dir .
-
-RUN chmod +x /usr/local/bin/entrypoint.sh \
+    pip install --no-deps --no-cache-dir . \
+    && chmod +x /usr/local/bin/entrypoint.sh \
     && mkdir -p "${DATA_DIR}" "${LOG_DIR}" \
     && chown -R "${APP_UID}:${APP_GID}" "${DATA_DIR}" "${LOG_DIR}" "${APP_HOME}"
 

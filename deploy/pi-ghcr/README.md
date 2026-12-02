@@ -94,6 +94,16 @@ Para publicar imagen en registry: cambia `nilocardmed/` o lanza **Actions → Pu
 ./pi-ready.sh
 ```
 
+### Tiempos del `docker build` en la Pi (normal)
+
+| Situación | Tiempo (Pi Zero 2 W) |
+|-----------|----------------------|
+| **Primera build** o cambio de `requirements.txt` / deps BLE | **8–15 min** (apt + compilar dbus/PyGObject/Pillow) |
+| Solo cambios en `nilocardmed/*.py` | **~1–3 min** (capa final; no recompila BLE) |
+| **Iteración rápida** (sin rebuild) | **`./build-on-pi.sh --live`** → editas código y `docker compose restart nilocardmed` |
+
+5 minutos dentro del paso `RUN pip / install-ble-deps` o `apt-get` en la **primera** build es esperable; no es lo mismo que esperar GitHub Actions.
+
 ## Día a día (imagen GHCR ya en registry)
 
 ```bash
