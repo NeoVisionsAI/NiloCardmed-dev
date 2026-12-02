@@ -27,7 +27,7 @@ Uso: ./pi-ready.sh [all|ble|web|status] [--no-browser]
 
   ./pi-ready.sh
       Deja NiloCardmed operativo: contenedor, HTTP (web), Bluetooth (GATT).
-      WiFi AP del Pi si está instalado. Abre el navegador en el monitor si hay escritorio.
+      Sin WiFi AP (modo BLE). Abre el navegador en el monitor si hay escritorio.
       El resto de la configuración (WiFi hospital, CardMed, muestreo…) solo en la web.
 
 Requisito previo (una sola vez en Pi nueva): sudo ./update.sh
@@ -86,7 +86,7 @@ enable_runtime_flags() {
   if [[ ! -f "${deploy_file}" ]]; then
     sudo tee "${deploy_file}" >/dev/null <<'EOF'
 ENABLE_WIFI=true
-ENABLE_WIFI_AP=true
+ENABLE_WIFI_AP=false
 ENABLE_BLUETOOTH=true
 BLUETOOTH_ENABLED=true
 WIFI_AP_IP=192.192.192.192
@@ -95,13 +95,18 @@ WIFI_STA_INTERFACE=wlan0
 WIFI_AP_SSID_PREFIX=Nilocardmed-Config
 EOF
   fi
+  _update_deploy_env "ENABLE_WIFI_AP" "false"
   _update_deploy_env "ENABLE_BLUETOOTH" "true"
   _update_deploy_env "BLUETOOTH_ENABLED" "true"
 }
 
 start_host_services() {
   sudo systemctl start bluetooth.service 2>/dev/null || true
-  sudo systemctl start nilocardmed-wifi-ap.service 2>/dev/null || true
+  sudo systemctl stop nilocardmed-wifi-ap.service 2>/dev/null || true
+  sudo systemctl disable nilocardmed-wifi-ap.service 2>/dev/null || true
+  if [[ -x "${INSTALL_DIR}/scripts/wifi-ap-run.sh" ]]; then
+    sudo INSTALL_DIR="${INSTALL_DIR}" "${INSTALL_DIR}/scripts/wifi-ap-run.sh" stop 2>/dev/null || true
+  fi
 }
 
 restart_app() {

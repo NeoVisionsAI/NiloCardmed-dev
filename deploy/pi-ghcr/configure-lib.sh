@@ -141,10 +141,11 @@ configure_apply_core_env() {
   configure_update_env_file "${cred_file}" "NILOCARDMED_BLUETOOTH__PASSWORD" "${password}"
   configure_update_env_file "${cred_file}" "WIFI_AP_PASSWORD" "${password}"
   configure_update_env_file "${cred_file}" "NILOCARDMED_SAMPLING__INTERVAL_SECONDS" "${interval}"
-  configure_update_env_file "${cred_file}" "NILOCARDMED_BLUETOOTH__ENABLED" "false"
+  configure_update_env_file "${cred_file}" "NILOCARDMED_BLUETOOTH__ENABLED" "true"
   configure_update_env_file "${cred_file}" "NILOCARDMED_HTTP__ENABLED" "true"
+  configure_update_env_file "${cred_file}" "NILOCARDMED_HTTP__HOST" "0.0.0.0"
   configure_update_env_file "${cred_file}" "NILOCARDMED_HTTP__AP_IP" "192.192.192.192"
-  configure_update_env_file "${cred_file}" "NILOCARDMED_HTTP__BIND_AP_ONLY" "true"
+  configure_update_env_file "${cred_file}" "NILOCARDMED_HTTP__BIND_AP_ONLY" "false"
   configure_update_env_file "${cred_file}" "NILOCARDMED_HTTP__PORT" "8080"
 
   if [[ -n "${ser_url}" ]]; then
@@ -165,13 +166,18 @@ configure_sync_host_deploy_env() {
   if [[ ! -f "${deploy_file}" ]]; then
     cat >"${deploy_file}" <<EOF
 ENABLE_WIFI=true
-ENABLE_WIFI_AP=true
+ENABLE_WIFI_AP=false
+ENABLE_BLUETOOTH=true
+BLUETOOTH_ENABLED=true
 WIFI_AP_IP=192.192.192.192
 WIFI_AP_INTERFACE=uap0
 WIFI_STA_INTERFACE=wlan0
 WIFI_AP_SSID_PREFIX=Nilocardmed-Config
 EOF
   fi
+  configure_update_env_file "${deploy_file}" "ENABLE_WIFI_AP" "false"
+  configure_update_env_file "${deploy_file}" "ENABLE_BLUETOOTH" "true"
+  configure_update_env_file "${deploy_file}" "BLUETOOTH_ENABLED" "true"
   if configure_password_valid "${pwd}"; then
     configure_update_env_file "${deploy_file}" "WIFI_AP_PASSWORD" "${pwd}"
   fi
@@ -184,7 +190,7 @@ configure_print_summary() {
   echo "──────── Resumen ────────"
   echo "  Nombre:     $(configure_read_env_value "${cred_file}" NILOCARDMED_BLUETOOTH__DEVICE_NAME || echo '?')"
   echo "  Device ID:  $(configure_read_env_value "${cred_file}" NILOCARDMED_SER__DEVICE_ID || echo '?')"
-  echo "  GUI:        http://192.192.192.192:8080/"
+  echo "  GUI:        http://127.0.0.1:8080/  (o BLE con NiloNode)"
   echo "  Datos:      $(configure_read_env_value "${cred_file}" HOST_DATA_DIR || echo '/var/lib/nilocardmed/data')"
   echo "  Imagen:     $(configure_read_env_value "${cred_file}" NILOCARDMED_IMAGE || echo '?')"
   ser="$(configure_read_env_value "${cred_file}" NILOCARDMED_SER__URL || true)"

@@ -20,6 +20,13 @@ fi
 
 if ! resolve_wifi_ap_enabled; then
   log_info "ENABLE_WIFI_AP=false — omitiendo configuración de AP"
+  if systemctl list-unit-files nilocardmed-wifi-ap.service >/dev/null 2>&1; then
+    systemctl disable nilocardmed-wifi-ap.service 2>/dev/null || true
+    systemctl stop nilocardmed-wifi-ap.service 2>/dev/null || true
+  fi
+  if [[ -x "${INSTALL_DIR}/scripts/wifi-ap-run.sh" ]]; then
+    INSTALL_DIR="${INSTALL_DIR}" "${INSTALL_DIR}/scripts/wifi-ap-run.sh" stop 2>/dev/null || true
+  fi
   exit 0
 fi
 

@@ -62,11 +62,13 @@ for s in "${SCRIPTS[@]}"; do
   chmod +x "${INSTALL_DIR}/scripts/${s}"
 done
 
-# deploy.env mínimo para AP (+ contraseña desde credentials.env)
+# deploy.env — modo hospital: BLE + STA (sin AP de aprovisionamiento)
 if [[ ! -f "${INSTALL_DIR}/deploy.env" ]]; then
   cat >"${INSTALL_DIR}/deploy.env" <<EOF
 ENABLE_WIFI=true
-ENABLE_WIFI_AP=true
+ENABLE_WIFI_AP=false
+ENABLE_BLUETOOTH=true
+BLUETOOTH_ENABLED=true
 WIFI_AP_IP=192.192.192.192
 WIFI_AP_INTERFACE=uap0
 WIFI_STA_INTERFACE=wlan0
@@ -91,8 +93,21 @@ for lib in "${SCRIPT_LIBS[@]}"; do
   ln -sf "${INSTALL_DIR}/scripts/lib/${lib}" "${DIR}/scripts/lib/${lib}"
 done
 
-systemctl enable nilocardmed-wifi-ap.service 2>/dev/null || true
-systemctl restart nilocardmed-wifi-ap.service 2>/dev/null || true
+# shellcheck disable=SC1091
+if [[ -f "${INSTALL_DIR}/deploy.env" ]]; then
+  set -a && source "${INSTALL_DIR}/deploy.env" && set +a
+fi
+_ap="$(echo "${ENABLE_WIFI_AP:-false}" | tr '[:upper:]' '[:lower:]')"
+if [[ "${_ap}" == "true" || "${_ap}" == "1" || "${_ap}" == "yes" ]]; then
+  systemctl enable nilocardmed-wifi-ap.service 2>/dev/null || true
+  systemctl restart nilocardmed-wifi-ap.service 2>/dev/null || true
+else
+  systemctl disable nilocardmed-wifi-ap.service 2>/dev/null || true
+  systemctl stop nilocardmed-wifi-ap.service 2>/dev/null || true
+  INSTALL_DIR="${INSTALL_DIR}" bash "${INSTALL_DIR}/scripts/wifi-ap-run.sh" stop 2>/dev/null || true
+  echo "[install-host] WiFi AP desactivado (aprovisionamiento por Bluetooth)."
+fi
+unset _ap
 
 # Servicio principal: arranque al boot y reinicio si falla el compose up
 DEPLOY_USER="${SUDO_USER:-pi}"
@@ -116,4 +131,4 @@ curl -fsSL "${RAW}/scripts/ensure-bluetooth-powered.sh" -o "${INSTALL_DIR}/scrip
 chmod +x "${INSTALL_DIR}/scripts/ensure-bluetooth-powered.sh"
 INSTALL_DIR="${INSTALL_DIR}" ENV_FILE="${CRED}" bash "${INSTALL_DIR}/scripts/ensure-bluetooth-powered.sh" || true
 
-echo "Host Pi listo. AP GUI: http://192.192.192.192:8080/"
+echo "Host Pi listo. Web local: http://127.0.0.1:8080/  |  BLE (NiloNode)."

@@ -2,7 +2,7 @@
 Description=NiloCardmed aplicación (Docker Compose / GHCR)
 Documentation=file://@DEPLOY_DIR@/README.md
 Requires=docker.service
-After=docker.service network-online.target nilocardmed-wifi-ap.service
+After=docker.service network-online.target
 Wants=network-online.target
 
 [Service]
