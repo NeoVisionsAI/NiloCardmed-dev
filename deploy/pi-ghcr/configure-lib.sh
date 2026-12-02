@@ -1,3 +1,4 @@
+#!/usr/bin/env bash
 # shellcheck shell=bash
 # Funciones compartidas del asistente pi-ghcr (sin depender del clone completo).
 

@@ -36,7 +36,9 @@ fetch_file() {
     rm -f "${tmp}"
     return 1
   fi
-  if [[ "${name}" == *.sh ]] && ! head -1 "${tmp}" | grep -q '^#!/'; then
+  # configure-lib.sh solo se hace source; historicamente no llevaba shebang
+  if [[ "${name}" == *.sh ]] && [[ "${name}" != "configure-lib.sh" ]] \
+    && ! head -1 "${tmp}" | grep -q '^#!/'; then
     echo "[bootstrap] ERROR: ${name} no parece un script shell (¿404 HTML?)" >&2
     head -3 "${tmp}" >&2 || true
     rm -f "${tmp}"
