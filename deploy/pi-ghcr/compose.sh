@@ -14,4 +14,4 @@ if [[ -n "${NILOCARDMED_LIVE_SRC:-}" ]] && [[ -d "${NILOCARDMED_LIVE_SRC}/niloca
   compose_files+=(-f compose.dev.yaml)
 fi
 
-exec docker compose --env-file "${DIR}/credentials.env" "${compose_files[@]}" "$@"
+exec "${DIR}/docker-cmd.sh" compose --env-file "${DIR}/credentials.env" "${compose_files[@]}" "$@"

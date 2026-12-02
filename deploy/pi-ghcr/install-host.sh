@@ -124,9 +124,29 @@ else
 fi
 
 PI_USER="${SUDO_USER:-pi}"
-for _g in bluetooth video plugdev dialout docker; do
+for _g in bluetooth video plugdev dialout; do
   getent group "${_g}" >/dev/null 2>&1 && usermod -aG "${_g}" "${PI_USER}" 2>/dev/null || true
 done
+
+# Docker sin usermod -aG: los scripts usan docker-cmd.sh → sudo NOPASSWD
+if command -v docker >/dev/null 2>&1; then
+  _dkr="$(command -v docker)"
+  _sud="/etc/sudoers.d/nilocardmed-docker"
+  cat >"${_sud}" <<EOF
+# NiloCardmed — ${PI_USER} ejecuta Docker sin grupo docker (compose.sh, fast-deploy)
+${PI_USER} ALL=(ALL) NOPASSWD: ${_dkr}
+Defaults:${PI_USER} !requiretty
+Defaults env_keep += "HOME"
+EOF
+  chmod 0440 "${_sud}"
+  if ! visudo -cf "${_sud}"; then
+    echo "[install-host] AVISO: sudoers docker no válido — revisa ${_sud}" >&2
+    rm -f "${_sud}"
+  else
+    echo "[install-host] Docker vía sudo para ${PI_USER} (sin usermod docker)."
+  fi
+  unset _dkr _sud
+fi
 curl -fsSL "${RAW}/scripts/ensure-bluetooth-powered.sh" -o "${INSTALL_DIR}/scripts/ensure-bluetooth-powered.sh"
 chmod +x "${INSTALL_DIR}/scripts/ensure-bluetooth-powered.sh"
 INSTALL_DIR="${INSTALL_DIR}" ENV_FILE="${CRED}" bash "${INSTALL_DIR}/scripts/ensure-bluetooth-powered.sh" || true

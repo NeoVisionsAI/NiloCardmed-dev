@@ -47,19 +47,7 @@ done
   exit 1
 }
 
-require_docker_access() {
-  if docker info >/dev/null 2>&1; then
-    return 0
-  fi
-  echo ""
-  echo "[fast] Sin acceso a Docker (permission denied en /var/run/docker.sock)."
-  echo "  sudo usermod -aG docker \"\${USER}\""
-  echo "  Cerrar sesión SSH y volver a entrar (o: newgrp docker)"
-  echo "  groups   # debe listar 'docker'"
-  echo ""
-  echo "  Comprueba también: sudo systemctl status docker"
-  exit 1
-}
+DOCKER="${DIR}/docker-cmd.sh"
 
 resolve_src() {
   if [[ -n "${USE_SRC}" ]]; then
@@ -108,7 +96,7 @@ needs_heavy_build() {
 
 ensure_image() {
   local src="$1"
-  if docker image inspect nilocardmed:local >/dev/null 2>&1; then
+  if "${DOCKER}" image inspect nilocardmed:local >/dev/null 2>&1; then
     return 0
   fi
 
@@ -116,8 +104,8 @@ ensure_image() {
   ghcr_image="$(configure_read_env_value "${CRED}" "NILOCARDMED_IMAGE" 2>/dev/null || true)"
   if [[ -n "${ghcr_image}" && "${ghcr_image}" != "nilocardmed:local" ]]; then
     echo "[fast] Primera vez: descargando imagen ${ghcr_image} (más rápido que compilar)…"
-    if docker pull "${ghcr_image}"; then
-      docker tag "${ghcr_image}" nilocardmed:local
+    if "${DOCKER}" pull "${ghcr_image}"; then
+      "${DOCKER}" tag "${ghcr_image}" nilocardmed:local
       return 0
     fi
     echo "[fast] Pull falló; construyendo en la Pi (solo una vez si deps no cambian después)…"
@@ -131,7 +119,7 @@ ensure_image() {
   if [[ -d "${BUILD_CACHE}/v1" ]]; then
     cache_args+=(--cache-from "type=local,src=${BUILD_CACHE}/v1")
   fi
-  docker build --progress=plain \
+  "${DOCKER}" build --progress=plain \
     -t nilocardmed:local \
     -f "${src}/Dockerfile" \
     "${cache_args[@]}" \
@@ -145,13 +133,12 @@ ensure_image() {
 }
 
 main() {
-  require_docker_access
   local src t0
   src="$(resolve_src)"
   t0="$(date +%s)"
 
   if needs_heavy_build "${src}"; then
-    if docker image inspect nilocardmed:local >/dev/null 2>&1; then
+    if "${DOCKER}" image inspect nilocardmed:local >/dev/null 2>&1; then
       echo ""
       echo "[fast] ⚠ Cambiaron requirements.txt, Dockerfile o deps BLE."
       echo "      Ejecuta UNA vez: ./update.sh build"

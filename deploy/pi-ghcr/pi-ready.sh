@@ -8,6 +8,7 @@ set -euo pipefail
 
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 CRED="${DIR}/credentials.env"
+DOCKER="${DIR}/docker-cmd.sh"
 INSTALL_DIR="${NILOCARDMED_INSTALL_DIR:-/opt/nilocardmed-pi}"
 RAW_REPO="${NILO_GHCR_REPO:-NeoVisionsAI/NiloCardmed-dev}"
 RAW_BRANCH="${NILO_GHCR_BRANCH:-main}"
@@ -114,8 +115,8 @@ restart_app() {
     bash "${DIR}/deploy.sh"
   elif systemctl is-enabled nilocardmed.service >/dev/null 2>&1; then
     sudo systemctl restart nilocardmed.service
-  elif command -v docker >/dev/null 2>&1 && [[ -f "${DIR}/compose.yaml" ]]; then
-    docker compose --env-file "${CRED}" up -d --remove-orphans
+  elif [[ -x "${DIR}/compose.sh" ]]; then
+    "${DIR}/compose.sh" up -d --remove-orphans
   fi
 }
 
@@ -228,7 +229,9 @@ cmd_web() {
 
 cmd_status() {
   need_config
-  docker ps --filter name=nilocardmed --format 'Contenedor: {{.Status}}' 2>/dev/null || true
+  if [[ -x "${DOCKER}" ]]; then
+    "${DOCKER}" ps --filter name=nilocardmed --format 'Contenedor: {{.Status}}' 2>/dev/null || true
+  fi
   systemctl is-active nilocardmed.service 2>/dev/null && echo "systemd nilocardmed: active" || true
   systemctl is-active nilocardmed-wifi-ap.service 2>/dev/null && echo "AP WiFi: active" || true
   bluetoothctl show 2>/dev/null | grep -E 'Name|Alias|Powered|Discoverable' || true

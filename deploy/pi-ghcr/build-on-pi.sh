@@ -12,6 +12,7 @@ set -euo pipefail
 
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 CRED="${DIR}/credentials.env"
+DOCKER="${DIR}/docker-cmd.sh"
 REPO="${NILO_GHCR_REPO:-NeoVisionsAI/NiloCardmed-dev}"
 BRANCH="${NILO_GHCR_BRANCH:-main}"
 SRC_CACHE="${NILOCARDMED_SRC_CACHE:-${HOME}/.cache/nilocardmed-src}"
@@ -45,8 +46,8 @@ done
 # shellcheck source=configure-lib.sh
 source "${DIR}/configure-lib.sh"
 
-if ! command -v docker >/dev/null 2>&1; then
-  echo "Instala Docker en la Pi primero (sudo ./update.sh)."
+if [[ ! -x "${DOCKER}" ]] && ! command -v docker >/dev/null 2>&1; then
+  echo "Instala Docker en la Pi primero (sudo ./install-host.sh)."
   exit 1
 fi
 
@@ -106,7 +107,7 @@ docker_build_cached() {
   echo "[build-on-pi] docker build (nativo ARM)…"
   # Una sola build multi-stage: python-deps queda en caché si solo cambió nilocardmed/
   # shellcheck disable=SC2086
-  docker build ${SHOW_PROGRESS} \
+  "${DOCKER}" build ${SHOW_PROGRESS} \
     -t nilocardmed:local \
     -f "${src}/Dockerfile" \
     "${cache_args[@]}" \
@@ -123,7 +124,7 @@ docker_build_cached() {
 deploy_live() {
   local src="$1"
   [[ -f "${CRED}" ]] || { echo "Falta ${CRED} — ejecuta sudo ./update.sh"; exit 1; }
-  if ! docker image inspect nilocardmed:local >/dev/null 2>&1; then
+  if ! "${DOCKER}" image inspect nilocardmed:local >/dev/null 2>&1; then
     echo "[build-on-pi] No hay nilocardmed:local — haciendo build mínimo primero…"
     docker_build_cached "${src}"
   fi

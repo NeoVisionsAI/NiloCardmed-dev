@@ -22,7 +22,7 @@ mkdir -p "${HOST_DATA_DIR:-/var/lib/nilocardmed/data}" "${HOST_LOG_DIR:-/var/lib
 # shellcheck disable=SC1091
 source credentials.env
 if [[ "${SKIP_GHCR_PULL:-0}" != "1" ]] && [[ "${NILOCARDMED_IMAGE:-}" != "nilocardmed:local" ]]; then
-  docker compose --env-file credentials.env pull
+  "${DIR}/compose.sh" pull
 else
   echo "[deploy] Omitiendo pull GHCR (imagen local o SKIP_GHCR_PULL)"
 fi

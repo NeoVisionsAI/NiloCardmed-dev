@@ -10,7 +10,7 @@ Type=oneshot
 RemainAfterExit=yes
 User=@DEPLOY_USER@
 Group=@DEPLOY_USER@
-SupplementaryGroups=docker video dialout plugdev bluetooth
+SupplementaryGroups=video dialout plugdev bluetooth
 WorkingDirectory=@DEPLOY_DIR@
 Environment=PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 ExecStartPre=/bin/bash -c 'set -a; [[ -f @DEPLOY_DIR@/credentials.env ]] && source @DEPLOY_DIR@/credentials.env; set +a; mkdir -p "${HOST_DATA_DIR:-/var/lib/nilocardmed/data}" "${HOST_LOG_DIR:-/var/lib/nilocardmed/logs}"'
