@@ -75,9 +75,11 @@ ensure_wifi_ap_packages() {
     return 0
   fi
 
-  log_info "=== Paquetes WiFi AP (hostapd, dnsmasq, udhcpd, iw) ==="
+  log_info "=== Paquetes WiFi AP (hostapd, dnsmasq, iw; udhcpd opcional) ==="
   apt-get update -qq
-  DEBIAN_FRONTEND=noninteractive apt-get install -y -qq hostapd dnsmasq udhcpd iw
+  DEBIAN_FRONTEND=noninteractive apt-get install -y -qq hostapd dnsmasq iw
+  DEBIAN_FRONTEND=noninteractive apt-get install -y -qq udhcpd 2>/dev/null || \
+    log_warn "udhcpd no disponible — AP usará dnsmasq"
 }
 
 require_command() {

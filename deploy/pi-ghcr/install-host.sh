@@ -21,7 +21,34 @@ fi
 
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq
-apt-get install -y -qq docker.io docker-compose-plugin curl hostapd dnsmasq udhcpd iw iproute2 network-manager v4l-utils || true
+# Paquete a paquete: evita abortar todo el update si falta uno (p. ej. udhcpd en Pi OS reciente).
+HOST_PACKAGES=(
+  docker.io
+  docker-compose-plugin
+  curl
+  hostapd
+  dnsmasq
+  iw
+  iproute2
+  network-manager
+  v4l-utils
+  bluez
+  dbus
+)
+for pkg in "${HOST_PACKAGES[@]}"; do
+  if ! DEBIAN_FRONTEND=noninteractive apt-get install -y -qq "${pkg}" 2>/dev/null; then
+    echo "[nilocardmed][AVISO] Paquete no instalado (opcional o nombre distinto): ${pkg}"
+  fi
+done
+# udhcpd: opcional (dnsmasq suele bastar para el AP)
+DEBIAN_FRONTEND=noninteractive apt-get install -y -qq udhcpd 2>/dev/null || true
+
+mkdir -p "${INSTALL_DIR}/scripts/lib"
+SCRIPT_LIBS=(common.sh)
+for lib in "${SCRIPT_LIBS[@]}"; do
+  curl -fsSL "${RAW}/scripts/lib/${lib}" -o "${INSTALL_DIR}/scripts/lib/${lib}"
+done
+chmod +x "${INSTALL_DIR}/scripts/lib/"*.sh 2>/dev/null || true
 
 mkdir -p "${INSTALL_DIR}/scripts"
 for s in "${SCRIPTS[@]}"; do
@@ -49,10 +76,13 @@ fi
 INSTALL_DIR="${INSTALL_DIR}" bash "${INSTALL_DIR}/scripts/ensure-wifi-nm-permissions.sh"
 INSTALL_DIR="${INSTALL_DIR}" bash "${INSTALL_DIR}/scripts/ensure-wifi-ap.sh"
 
-# Enlace scripts para compose (./scripts)
-mkdir -p "${DIR}/scripts"
+# Enlaces para compose (./scripts) desde el directorio de despliegue
+mkdir -p "${DIR}/scripts/lib"
 for s in "${SCRIPTS[@]}"; do
   ln -sf "${INSTALL_DIR}/scripts/${s}" "${DIR}/scripts/${s}"
+done
+for lib in "${SCRIPT_LIBS[@]}"; do
+  ln -sf "${INSTALL_DIR}/scripts/lib/${lib}" "${DIR}/scripts/lib/${lib}"
 done
 
 systemctl enable nilocardmed-wifi-ap.service 2>/dev/null || true
