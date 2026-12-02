@@ -43,6 +43,21 @@ sudo systemctl restart nilocardmed-wifi-ap   # si cambiaste contraseña AP
 ./update.sh image        # recrear contenedor con nuevo env
 ```
 
+## Arranque automático (systemd)
+
+Tras `sudo ./install-host.sh`, quedan habilitados:
+
+| Unidad | Función |
+|--------|---------|
+| `nilocardmed-wifi-ap.service` | AP WiFi en el host |
+| `nilocardmed.service` | `docker compose up` al boot; `Restart=on-failure` si falla el arranque |
+
+El contenedor tiene además `restart: unless-stopped` en `compose.yaml` (Docker reinicia el proceso si muere).
+
+```bash
+sudo systemctl status nilocardmed nilocardmed-wifi-ap
+```
+
 ## Día a día (solo nueva imagen GHCR)
 
 ```bash

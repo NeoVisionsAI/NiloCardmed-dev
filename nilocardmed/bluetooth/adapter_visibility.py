@@ -201,7 +201,10 @@ def ensure_adapter_visibility(
 
     after = read_adapter_state()
     ok = after.get("discoverable") == "yes" and after.get("pairable") == "yes"
+    if alias:
         alias_ok = apply_bluetooth_adapter_name(alias, adapter_address=adapter_address).get("ok")
+        ok = ok and alias_ok
+    if require_powered:
         ok = ok and after.get("powered") == "yes"
 
     if changed and ok:

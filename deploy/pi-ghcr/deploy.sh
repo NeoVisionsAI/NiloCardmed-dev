@@ -19,7 +19,17 @@ set -a && source credentials.env && set +a
 mkdir -p "${HOST_DATA_DIR:-/var/lib/nilocardmed/data}" "${HOST_LOG_DIR:-/var/lib/nilocardmed/logs}"
 
 docker compose --env-file credentials.env pull
-docker compose --env-file credentials.env up -d
+if systemctl is-enabled nilocardmed.service >/dev/null 2>&1; then
+  if [[ "${EUID}" -eq 0 ]]; then
+    systemctl restart nilocardmed.service
+  elif command -v sudo >/dev/null 2>&1; then
+    sudo systemctl restart nilocardmed.service
+  else
+    docker compose --env-file credentials.env up -d --remove-orphans
+  fi
+else
+  docker compose --env-file credentials.env up -d --remove-orphans
+fi
 echo ""
 echo "Contenedor nilocardmed en marcha."
 echo "GUI: http://192.192.192.192:8080/  (tablet en AP Nilocardmed-Config-xxxx)"

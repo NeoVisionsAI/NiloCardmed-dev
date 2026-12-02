@@ -58,6 +58,20 @@ done
 systemctl enable nilocardmed-wifi-ap.service 2>/dev/null || true
 systemctl restart nilocardmed-wifi-ap.service 2>/dev/null || true
 
+# Servicio principal: arranque al boot y reinicio si falla el compose up
+DEPLOY_USER="${SUDO_USER:-pi}"
+SERVICE_TEMPLATE="${DIR}/nilocardmed.service.in"
+SERVICE_PATH="/etc/systemd/system/nilocardmed.service"
+if [[ -f "${SERVICE_TEMPLATE}" ]]; then
+  sed -e "s|@DEPLOY_DIR@|${DIR}|g" -e "s|@DEPLOY_USER@|${DEPLOY_USER}|g" \
+    "${SERVICE_TEMPLATE}" >"${SERVICE_PATH}"
+  systemctl daemon-reload
+  systemctl enable nilocardmed.service
+  echo "Systemd: nilocardmed.service habilitado (WorkingDirectory=${DIR}, User=${DEPLOY_USER})"
+else
+  echo "AVISO: falta nilocardmed.service.in — ./bootstrap.sh y vuelve a ejecutar install-host"
+fi
+
 PI_USER="${SUDO_USER:-pi}"
 for _g in bluetooth video plugdev dialout docker; do
   getent group "${_g}" >/dev/null 2>&1 && usermod -aG "${_g}" "${PI_USER}" 2>/dev/null || true

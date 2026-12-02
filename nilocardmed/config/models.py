@@ -666,25 +666,5 @@ class EnvironmentSettings(BaseSettings):
                     default_value
                 ):
                     setattr(section_merged, field_name, env_value)
-            "config_path": str(self.config_path),
-            "log_dir": str(self.log_dir) if self.log_dir else None,
-            "log_level": self.log_level,
-            "log_structured": self.log_structured,
-            "ser_url": self.ser.url,
-            "ser_enabled": self.ser.enabled,
-            "ser_payload_mode": self.ser.payload_mode,
-            "wifi_ssid": self.wifi.ssid,
-            "wifi_enabled": self.wifi.enabled,
-            "wifi_backend": self.wifi.backend,
-            "sample_interval": self.sampling.interval_seconds,
-            "sampling_enabled": self.sampling.enabled,
-            "monitor_start": self.sampling.monitor_start,
-            "monitor_end": self.sampling.monitor_end,
-            "bluetooth_name": self.bluetooth.device_name,
-            "bluetooth_enabled": self.bluetooth.enabled,
-            "bluetooth_backend": self.bluetooth.backend,
-            "http_enabled": self.http.enabled,
-            "http_port": self.http.port,
-            "camera_device": self.camera.device_path,
-            "camera_backend": self.camera.backend,
-        }
+            setattr(merged, section_name, section_merged)
+        return merged

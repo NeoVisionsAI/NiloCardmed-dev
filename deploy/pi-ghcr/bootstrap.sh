@@ -16,6 +16,7 @@ FILES=(
   update.sh
   sync.sh
   install-host.sh
+  nilocardmed.service.in
   README.md
   bootstrap.sh
 )
