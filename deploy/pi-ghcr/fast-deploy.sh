@@ -47,6 +47,20 @@ done
   exit 1
 }
 
+require_docker_access() {
+  if docker info >/dev/null 2>&1; then
+    return 0
+  fi
+  echo ""
+  echo "[fast] Sin acceso a Docker (permission denied en /var/run/docker.sock)."
+  echo "  sudo usermod -aG docker \"\${USER}\""
+  echo "  Cerrar sesión SSH y volver a entrar (o: newgrp docker)"
+  echo "  groups   # debe listar 'docker'"
+  echo ""
+  echo "  Comprueba también: sudo systemctl status docker"
+  exit 1
+}
+
 resolve_src() {
   if [[ -n "${USE_SRC}" ]]; then
     echo "${USE_SRC}"
@@ -131,6 +145,7 @@ ensure_image() {
 }
 
 main() {
+  require_docker_access
   local src t0
   src="$(resolve_src)"
   t0="$(date +%s)"
