@@ -12,7 +12,13 @@ REPO="${NILO_GHCR_REPO:-NeoVisionsAI/NiloCardmed-dev}"
 BRANCH="${NILO_GHCR_BRANCH:-main}"
 RAW="https://raw.githubusercontent.com/${REPO}/${BRANCH}"
 INSTALL_DIR="${NILOCARDMED_INSTALL_DIR:-/opt/nilocardmed-pi}"
-SCRIPTS=(wifi-host.sh wifi-ap-run.sh ensure-wifi-ap.sh ensure-wifi-nm-permissions.sh)
+SCRIPTS=(
+  wifi-host.sh
+  wifi-ap-run.sh
+  wifi-ap-hostapd-action.sh
+  ensure-wifi-ap.sh
+  ensure-wifi-nm-permissions.sh
+)
 
 if [[ "${EUID}" -ne 0 ]]; then
   echo "Ejecuta: sudo ./install-host.sh"

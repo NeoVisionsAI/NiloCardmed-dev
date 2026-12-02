@@ -100,7 +100,12 @@ WantedBy=multi-user.target
 EOF
 
 chmod +x "${INSTALL_DIR}/scripts/wifi-ap-run.sh"
-chmod +x "${INSTALL_DIR}/scripts/wifi-ap-hostapd-action.sh"
+action_script="${INSTALL_DIR}/scripts/wifi-ap-hostapd-action.sh"
+if [[ ! -f "${action_script}" ]]; then
+  log_error "Falta ${action_script} — vuelve a ejecutar: sudo ./install-host.sh"
+  exit 1
+fi
+chmod +x "${action_script}"
 systemctl daemon-reload
 systemctl enable nilocardmed-wifi-ap.service
 
