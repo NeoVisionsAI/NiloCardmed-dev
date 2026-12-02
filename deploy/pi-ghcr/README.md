@@ -32,6 +32,29 @@ Todo queda en `credentials.env` (chmod 600). No hace falta abrir `.env` manualme
 
 GUI: **http://192.192.192.192:8080/**
 
+## Un comando: BLE listo + GUI en el monitor
+
+Tras la primera instalación:
+
+```bash
+cd ~/nilocardmed-pi
+./bootstrap.sh          # trae pi-ready.sh (una vez)
+chmod +x pi-ready.sh
+./pi-ready.sh             # BLE encendido + GATT en contenedor + abre Chromium si hay escritorio
+# o
+./update.sh ready
+```
+
+| Comando | Qué hace |
+|---------|----------|
+| `./pi-ready.sh` | BLE listo para emparejar + comprueba HTTP + navegador |
+| `./pi-ready.sh ble` | Solo Bluetooth (alias, discoverable, `NILOCARDMED_BLUETOOTH__ENABLED=true`) |
+| `./pi-ready.sh web` | Solo la web de configuración |
+| `./pi-ready.sh web --local` | En la Pi con monitor: **http://127.0.0.1:8080/** (bind en todas las interfaces) |
+| `./pi-ready.sh status` | Estado rápido |
+
+Contraseña de login: la del asistente (también vale para BLE `auth`).
+
 ## Cambiar configuración después
 
 ```bash

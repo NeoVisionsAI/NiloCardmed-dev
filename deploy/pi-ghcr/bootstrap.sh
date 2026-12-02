@@ -17,6 +17,7 @@ FILES=(
   sync.sh
   install-host.sh
   nilocardmed.service.in
+  pi-ready.sh
   README.md
   bootstrap.sh
 )
