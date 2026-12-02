@@ -25,13 +25,17 @@ if [[ "${EUID}" -ne 0 ]]; then
   exit 1
 fi
 
+export NILO_DEPLOY_USER="${SUDO_USER:-pi}"
+if [[ -x "${DIR}/ensure-docker.sh" ]]; then
+  bash "${DIR}/ensure-docker.sh"
+else
+  echo "[install-host] AVISO: falta ensure-docker.sh — ./bootstrap.sh" >&2
+fi
+
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq
 # Paquete a paquete: evita abortar todo el update si falta uno (p. ej. udhcpd en Pi OS reciente).
 HOST_PACKAGES=(
-  docker.io
-  docker-compose-plugin
-  curl
   hostapd
   dnsmasq
   iw

@@ -30,7 +30,7 @@ chmod +x go.sh
 ./go.sh
 ```
 
-Eso hace: scripts desde GitHub, host (Docker/BLE, sin AP), asistente si falta, `/var/lib/nilocardmed`, pull GHCR, contenedor y pi-ready.
+Eso hace: **curl** si falta, **Docker + Compose** (`get.docker.com` si hace falta), scripts, host (BLE, sin AP), asistente si falta, datos en `/var/lib/nilocardmed`, pull GHCR, contenedor y pi-ready. No hace falta instalar Docker a mano.
 
 Otra Pi o actualizar todo: vuelve a ejecutar `./go.sh`. Cambios solo de código: `./update.sh fast`.
 

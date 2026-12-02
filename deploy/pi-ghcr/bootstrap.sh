@@ -12,6 +12,7 @@ FILES=(
   compose.dev.yaml
   compose.sh
   docker-cmd.sh
+  ensure-docker.sh
   fast-deploy.sh
   credentials.env.example
   configure-lib.sh
