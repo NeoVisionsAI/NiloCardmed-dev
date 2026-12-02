@@ -4,10 +4,11 @@ on:
   push:
     branches: [main, master]
     tags: ["v*"]
-    # Solo scripts/docs: no disparar build ARM lento; usa bootstrap en la Pi o build-on-pi.sh
+    # No publicar imagen por cambios de host/docs; Pi 4: build local o ./update.sh fast
     paths-ignore:
       - "docs/**"
       - "deploy/pi-ghcr/**"
+      - "scripts/**"
       - "tests/**"
       - "**/*.md"
       - ".github/workflows/ci.yml"
