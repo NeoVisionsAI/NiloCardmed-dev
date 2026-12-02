@@ -181,6 +181,21 @@ main() {
     "${HOST_DATA_DIR:-/var/lib/nilocardmed/data}" \
     "${HOST_LOG_DIR:-/var/lib/nilocardmed/logs}"
 
+  wh="${DIR}/scripts/wifi-host.sh"
+  if [[ -d "${wh}" ]]; then
+    echo "[fast] ERROR: ${wh} es un directorio (bind roto). Elimínalo y ejecuta: sudo ./install-host.sh" >&2
+    exit 1
+  fi
+  if [[ ! -f "${wh}" ]]; then
+    echo "[fast] AVISO: falta ${wh} — sudo ./install-host.sh (el contenedor puede fallar sin este script)." >&2
+  fi
+  if grep -qE '^NILOCARDMED_LIVE_SRC=' "${CRED}" 2>/dev/null && [[ "${NILOCARDMED_IMAGE:-}" == ghcr.io/* ]]; then
+    echo "[fast] AVISO: NILOCARDMED_LIVE_SRC activo con imagen GHCR — quitando montaje live." >&2
+    configure_delete_env_file_key "${CRED}" "NILOCARDMED_LIVE_SRC"
+    configure_update_env_file "${CRED}" "NILOCARDMED_LIVE_FORCE" "0"
+    set -a && source "${CRED}" && set +a
+  fi
+
   echo "[fast] Arrancando contenedor…"
   "${DIR}/compose.sh" up -d --remove-orphans --force-recreate
   if ! ${SKIP_RESTART}; then

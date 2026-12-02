@@ -29,6 +29,7 @@ FILES=(
   go.sh
   status.sh
   sync-runtime-config.sh
+  diagnose.sh
   README.md
 )
 

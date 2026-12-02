@@ -7,8 +7,20 @@ CRED="${DIR}/credentials.env"
 # shellcheck disable=SC1091
 set -a && source "${CRED}" && set +a
 DATA="${HOST_DATA_DIR:-/var/lib/nilocardmed/data}"
+LOGS="${HOST_LOG_DIR:-/var/lib/nilocardmed/logs}"
 CFG="${DATA}/config.json"
-[[ -f "${CFG}" ]] || exit 0
+
+if command -v configure_ensure_host_data_dirs >/dev/null 2>&1; then
+  configure_ensure_host_data_dirs "${DATA}" "${LOGS}"
+else
+  sudo mkdir -p "${DATA}" "${LOGS}" 2>/dev/null || mkdir -p "${DATA}" "${LOGS}" 2>/dev/null || true
+  sudo chown -R 1000:1000 "${DATA}" "${LOGS}" 2>/dev/null || true
+fi
+
+if [[ ! -f "${CFG}" ]]; then
+  echo "[sync-runtime-config] Sin ${CFG} — el contenedor lo creará al arrancar; solo preparando directorio."
+  exit 0
+fi
 
 python3 - "${CFG}" <<'PY'
 import json
