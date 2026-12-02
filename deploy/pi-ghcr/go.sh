@@ -108,8 +108,8 @@ main() {
   ensure_prerequisites
   refresh_scripts
   run_install_host
-  ensure_configuration
   ensure_data_dirs
+  ensure_configuration
   deploy_and_ready
 
   echo ""

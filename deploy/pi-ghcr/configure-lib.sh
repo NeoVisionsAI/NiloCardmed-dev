@@ -6,14 +6,26 @@ configure_update_env_file() {
   local file="$1"
   local key="$2"
   local value="$3"
-  python3 - "$file" "$key" "$value" <<'PY'
+  local tmp dir
+  dir="$(dirname "${file}")"
+  if [[ ! -d "${dir}" ]] || [[ ! -w "${dir}" ]]; then
+    if command -v sudo >/dev/null 2>&1; then
+      sudo mkdir -p "${dir}"
+      if [[ "${file}" == *"/opt/"* ]] || [[ "${dir}" == *"/opt/"* ]]; then
+        sudo chown -R "${USER}:${USER}" "${dir}" 2>/dev/null || true
+      fi
+    fi
+  fi
+  tmp="$(mktemp)"
+  python3 - "${file}" "${key}" "${value}" "${tmp}" <<'PY'
 import sys
 from pathlib import Path
 
-path = Path(sys.argv[1])
+src = Path(sys.argv[1])
 key = sys.argv[2]
 value = sys.argv[3]
-lines = path.read_text(encoding="utf-8").splitlines() if path.exists() else []
+out_path = Path(sys.argv[4])
+lines = src.read_text(encoding="utf-8").splitlines() if src.exists() else []
 out: list[str] = []
 found = False
 for line in lines:
@@ -30,9 +42,14 @@ if not found:
         out.append(f'{key}="{value.replace(chr(34), "")}"')
     else:
         out.append(f"{key}={value}")
-path.parent.mkdir(parents=True, exist_ok=True)
-path.write_text("\n".join(out) + "\n", encoding="utf-8")
+out_path.write_text("\n".join(out) + "\n", encoding="utf-8")
 PY
+  if [[ -w "${dir}" ]] 2>/dev/null && { [[ ! -f "${file}" ]] || [[ -w "${file}" ]]; }; then
+    mv -f "${tmp}" "${file}"
+  else
+    sudo mv -f "${tmp}" "${file}"
+    sudo chown "${USER}:${USER}" "${file}" 2>/dev/null || true
+  fi
 }
 
 configure_read_env_value() {
@@ -91,10 +108,28 @@ configure_prompt_password() {
   printf -v "${__out}" '%s' "${pwd}"
 }
 
+configure_write_device_identity() {
+  local data_dir="$1"
+  local uuid="$2"
+  local name="$3"
+  local identity_file="${data_dir}/device-identity.env"
+  configure_ensure_host_data_dirs "${data_dir}" "/var/lib/nilocardmed/logs"
+  local body="# Identidad del dispositivo (pi-ghcr configure)
+DEVICE_UUID=${uuid}
+BLE_DEVICE_NAME=${name}"
+  if [[ -d "${data_dir}" ]] && [[ -w "${data_dir}" ]]; then
+    printf '%s\n' "${body}" >"${identity_file}"
+  else
+    printf '%s\n' "${body}" | sudo tee "${identity_file}" >/dev/null
+  fi
+  sudo chmod 600 "${identity_file}" 2>/dev/null || chmod 600 "${identity_file}" 2>/dev/null || true
+  sudo chown 1000:1000 "${identity_file}" 2>/dev/null || true
+}
+
 configure_load_or_create_identity() {
   local data_dir="$1"
   local identity_file="${data_dir}/device-identity.env"
-  mkdir -p "${data_dir}"
+  configure_ensure_host_data_dirs "${data_dir}" "/var/lib/nilocardmed/logs"
 
   if [[ -f "${identity_file}" ]]; then
     # shellcheck disable=SC1090
@@ -108,12 +143,7 @@ configure_load_or_create_identity() {
 
   DEVICE_UUID="$(configure_generate_device_uuid)"
   BLE_DEVICE_NAME="NiloCardmed-${DEVICE_UUID}"
-  cat >"${identity_file}" <<EOF
-# Identidad del dispositivo (pi-ghcr configure)
-DEVICE_UUID=${DEVICE_UUID}
-BLE_DEVICE_NAME=${BLE_DEVICE_NAME}
-EOF
-  chmod 600 "${identity_file}" 2>/dev/null || true
+  configure_write_device_identity "${data_dir}" "${DEVICE_UUID}" "${BLE_DEVICE_NAME}"
   export DEVICE_UUID BLE_DEVICE_NAME
 }
 
@@ -162,7 +192,10 @@ configure_sync_host_deploy_env() {
   local deploy_file="${install_dir}/deploy.env"
   local pwd
   pwd="$(configure_read_env_value "${cred_file}" "NILOCARDMED_CONNECTION_PASSWORD" || true)"
-  mkdir -p "${install_dir}"
+  if [[ ! -d "${install_dir}" ]] || [[ ! -w "${install_dir}" ]]; then
+    sudo mkdir -p "${install_dir}" 2>/dev/null || mkdir -p "${install_dir}"
+    sudo chown -R "${USER}:${USER}" "${install_dir}" 2>/dev/null || true
+  fi
   if [[ ! -f "${deploy_file}" ]]; then
     cat >"${deploy_file}" <<EOF
 ENABLE_WIFI=true

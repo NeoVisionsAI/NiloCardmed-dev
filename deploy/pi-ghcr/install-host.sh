@@ -159,6 +159,7 @@ _data_base="/var/lib/nilocardmed"
 mkdir -p "${_data_base}/data" "${_data_base}/logs"
 chown -R 1000:1000 "${_data_base}/data" "${_data_base}/logs" 2>/dev/null || \
   chown -R "${PI_USER}:${PI_USER}" "${_data_base}/data" "${_data_base}/logs" 2>/dev/null || true
+chown -R "${PI_USER}:${PI_USER}" "${INSTALL_DIR}" 2>/dev/null || true
 unset _data_base
 
 echo "Host Pi listo. Web local: http://127.0.0.1:8080/  |  BLE (NiloNode)."

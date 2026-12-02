@@ -31,8 +31,8 @@ run_wizard() {
   echo "╚══════════════════════════════════════════════════════════╝"
   echo ""
   echo "La contraseña que elijas se usa para:"
-  echo "  • WiFi del AP (Nilocardmed-Config-xxxx)"
-  echo "  • Login de la web http://192.192.192.192:8080/"
+  echo "  • Autenticación BLE (NiloNode)"
+  echo "  • Login de la web http://127.0.0.1:8080/ (opcional, monitor local)"
   echo ""
 
   # --- ID dispositivo ---
@@ -48,12 +48,7 @@ run_wizard() {
       BLE_DEVICE_NAME="NiloCardmed-${DEVICE_UUID}"
     fi
   fi
-  mkdir -p "${data_dir}"
-  cat >"${data_dir}/device-identity.env" <<EOF
-DEVICE_UUID=${DEVICE_UUID}
-BLE_DEVICE_NAME=${BLE_DEVICE_NAME}
-EOF
-  chmod 600 "${data_dir}/device-identity.env" 2>/dev/null || true
+  configure_write_device_identity "${data_dir}" "${DEVICE_UUID}" "${BLE_DEVICE_NAME}"
   echo "  → ${BLE_DEVICE_NAME} (ID=${DEVICE_UUID})"
   echo ""
 
@@ -106,7 +101,7 @@ EOF
 
   configure_apply_core_env "${CRED}" "${DEVICE_UUID}" "${BLE_DEVICE_NAME}" "${password}" \
     "${ser_url}" "${nilo_health}" "${interval}"
-  configure_sync_host_deploy_env "${CRED}"
+  configure_sync_host_deploy_env "${CRED}" "${NILOCARDMED_INSTALL_DIR:-/opt/nilocardmed-pi}"
 
   chmod 600 "${CRED}" 2>/dev/null || true
   date -Iseconds >"${MARKER}" 2>/dev/null || echo "ok" >"${MARKER}"
@@ -138,7 +133,7 @@ run_menu() {
         configure_update_env_file "${CRED}" NILOCARDMED_CONNECTION_PASSWORD "${password}"
         configure_update_env_file "${CRED}" NILOCARDMED_BLUETOOTH__PASSWORD "${password}"
         configure_update_env_file "${CRED}" WIFI_AP_PASSWORD "${password}"
-        configure_sync_host_deploy_env "${CRED}"
+        configure_sync_host_deploy_env "${CRED}" "${NILOCARDMED_INSTALL_DIR:-/opt/nilocardmed-pi}"
         echo "Contraseña actualizada. Reinicia AP: sudo systemctl restart nilocardmed-wifi-ap"
         ;;
       3)
