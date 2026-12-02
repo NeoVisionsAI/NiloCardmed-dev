@@ -51,13 +51,22 @@ case "${MODE}" in
     "${DIR}/build-on-pi.sh" "$@"
     "${DIR}/deploy.sh"
     ;;
-  pull|pull-and-setup|from-github)
-    if [[ ! -x "${DIR}/pull-and-setup.sh" ]]; then
-      REPO="${NILO_GHCR_REPO:-NeoVisionsAI/NiloCardmed-dev}"
-      BRANCH="${NILO_GHCR_BRANCH:-main}"
-      curl -fsSL "https://raw.githubusercontent.com/${REPO}/${BRANCH}/deploy/pi-ghcr/pull-and-setup.sh" \
-        -o "${DIR}/pull-and-setup.sh"
-      chmod +x "${DIR}/pull-and-setup.sh"
+  pull|pull-and-setup|from-github|refresh)
+    REPO="${NILO_GHCR_REPO:-NeoVisionsAI/NiloCardmed-dev}"
+    BRANCH="${NILO_GHCR_BRANCH:-main}"
+    RAW="https://raw.githubusercontent.com/${REPO}/${BRANCH}/deploy/pi-ghcr"
+    tmp="${DIR}/pull-and-setup.sh.tmp.$$"
+    if ! curl -fsSL "${RAW}/pull-and-setup.sh" -o "${tmp}"; then
+      echo "No se pudo descargar pull-and-setup.sh (¿sin red o sin push a ${BRANCH}?)"
+      echo "Manual: curl -fsSL \"${RAW}/pull-and-setup.sh\" -o pull-and-setup.sh && sudo ./pull-and-setup.sh"
+      exit 1
+    fi
+    mv -f "${tmp}" "${DIR}/pull-and-setup.sh"
+    chmod +x "${DIR}/pull-and-setup.sh"
+    # Traer este update.sh (por si la Pi tenía una copia antigua sin 'pull')
+    if curl -fsSL "${RAW}/update.sh" -o "${tmp}"; then
+      mv -f "${tmp}" "${DIR}/update.sh"
+      chmod +x "${DIR}/update.sh"
     fi
     if [[ "${EUID}" -ne 0 ]]; then
       exec sudo -E env NILO_DEPLOY_DIR="${DIR}" "${DIR}/pull-and-setup.sh"
@@ -65,7 +74,7 @@ case "${MODE}" in
       env NILO_DEPLOY_DIR="${DIR}" "${DIR}/pull-and-setup.sh"
     fi
     ;;
-  scripts|refresh|host)
+  scripts|host)
     "${DIR}/bootstrap.sh"
     ensure_configured
     sudo env NILO_DEPLOY_DIR="${DIR}" "${DIR}/install-host.sh"
