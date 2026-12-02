@@ -43,4 +43,4 @@ else
 fi
 echo ""
 echo "Contenedor nilocardmed en marcha."
-echo "GUI: http://192.192.192.192:8080/  (tablet en AP Nilocardmed-Config-xxxx)"
+echo "GUI: http://127.0.0.1:8080/  |  BLE (NiloNode)"

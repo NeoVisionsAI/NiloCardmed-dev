@@ -151,6 +151,7 @@ main() {
 
   configure_update_env_file "${CRED}" "NILOCARDMED_LIVE_SRC" "${src}"
   configure_update_env_file "${CRED}" "NILOCARDMED_IMAGE" "nilocardmed:local"
+  configure_update_env_file "${CRED}" "NILOCARDMED_LIVE_FORCE" "0"
   configure_update_env_file "${CRED}" "SKIP_GHCR_PULL" "1"
 
   # shellcheck disable=SC1091
