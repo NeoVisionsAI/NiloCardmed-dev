@@ -49,7 +49,7 @@ refresh_scripts() {
   local tmp f
   echo "[go] Actualizando scripts desde ${BRANCH}…"
   tmp="${DIR}/.go-fetch.$$"
-  for f in bootstrap.sh go.sh update.sh pull-and-setup.sh docker-cmd.sh ensure-docker.sh ensure-prereqs.sh; do
+  for f in bootstrap.sh go.sh update.sh pull-and-setup.sh docker-cmd.sh ensure-docker.sh ensure-prereqs.sh status.sh fast-deploy.sh compose.sh; do
     if curl -fsSL "${BASE}/${f}" -o "${tmp}"; then
       mv -f "${tmp}" "${DIR}/${f}"
       chmod +x "${DIR}/${f}" 2>/dev/null || true
@@ -107,6 +107,12 @@ deploy_and_ready() {
 main() {
   ensure_prerequisites
   refresh_scripts
+  # Tras curl, la versión en disco es la nueva; re-ejecutar para no seguir con el script viejo en memoria.
+  if [[ "${NILO_GO_SELF_REFRESH:-0}" != "1" ]]; then
+    export NILO_GO_SELF_REFRESH=1
+    export NILO_DEPLOY_DIR="${DIR}"
+    exec "${DIR}/go.sh" "$@"
+  fi
   run_install_host
   ensure_data_dirs
   ensure_configuration
