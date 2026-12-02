@@ -659,9 +659,11 @@ class EnvironmentSettings(BaseSettings):
                     persisted_config
                     and section_name == "bluetooth"
                     and field_name == "enabled"
-                    and not os.environ.get("NILOCARDMED_BLUETOOTH__ENABLED", "").strip()
                 ):
-                    continue
+                    # config.json manda salvo activación explícita por env (deploy Pi / credentials.env).
+                    _ble_env = os.environ.get("NILOCARDMED_BLUETOOTH__ENABLED", "").strip().lower()
+                    if not _ble_env or _ble_env in ("0", "false", "no", "off"):
+                        continue
                 env_value = getattr(section_env, field_name)
                 default_value = getattr(section_defaults, field_name)
                 if self._compare_config_value(env_value) != self._compare_config_value(
