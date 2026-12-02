@@ -9,6 +9,9 @@ DIR="${NILO_DEPLOY_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]:-.}")" && pwd)}"
 
 FILES=(
   compose.yaml
+  compose.dev.yaml
+  compose.sh
+  fast-deploy.sh
   credentials.env.example
   configure-lib.sh
   configure.sh
