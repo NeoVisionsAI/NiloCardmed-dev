@@ -60,11 +60,11 @@ resolve_src() {
       exit 1
     }
     mkdir -p "$(dirname "${SRC_CACHE}")"
-    echo "[fast] Clone ${REPO} (${BRANCH}) → ${SRC_CACHE}"
+    echo "[fast] Clone ${REPO} (${BRANCH}) → ${SRC_CACHE}" >&2
     git clone --depth 1 -b "${BRANCH}" "https://github.com/${REPO}.git" "${SRC_CACHE}"
   fi
   if ${DO_PULL}; then
-    echo "[fast] git pull…"
+    echo "[fast] git pull…" >&2
     git -C "${SRC_CACHE}" pull --ff-only origin "${BRANCH}" 2>/dev/null || \
       git -C "${SRC_CACHE}" pull --ff-only 2>/dev/null || true
   fi
@@ -106,6 +106,8 @@ ensure_image() {
     echo "[fast] Primera vez: descargando imagen ${ghcr_image} (más rápido que compilar)…"
     if "${DOCKER}" pull "${ghcr_image}"; then
       "${DOCKER}" tag "${ghcr_image}" nilocardmed:local
+      mkdir -p "${BUILD_CACHE}"
+      deps_fingerprint "${src}" >"${BUILD_CACHE}/deps.sha256"
       return 0
     fi
     echo "[fast] Pull falló; construyendo en la Pi (solo una vez si deps no cambian después)…"
@@ -139,11 +141,9 @@ main() {
 
   if needs_heavy_build "${src}"; then
     if "${DOCKER}" image inspect nilocardmed:local >/dev/null 2>&1; then
-      echo ""
-      echo "[fast] ⚠ Cambiaron requirements.txt, Dockerfile o deps BLE."
-      echo "      Ejecuta UNA vez: ./update.sh build"
-      echo "      Luego vuelve a ./fast-deploy.sh"
-      exit 2
+      echo "[fast] Imagen nilocardmed:local ya existe — sigo sin rebuild (modo live)." >&2
+      mkdir -p "${BUILD_CACHE}"
+      deps_fingerprint "${src}" >"${BUILD_CACHE}/deps.sha256"
     fi
   fi
 

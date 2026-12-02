@@ -62,11 +62,11 @@ resolve_src() {
       exit 1
     }
     mkdir -p "$(dirname "${SRC_CACHE}")"
-    echo "[build-on-pi] Clone superficial ${REPO} (${BRANCH})…"
+    echo "[build-on-pi] Clone superficial ${REPO} (${BRANCH})…" >&2
     git clone --depth 1 -b "${BRANCH}" \
       "https://github.com/${REPO}.git" "${SRC_CACHE}"
   else
-    echo "[build-on-pi] git pull en ${SRC_CACHE}…"
+    echo "[build-on-pi] git pull en ${SRC_CACHE}…" >&2
     git -C "${SRC_CACHE}" pull --ff-only origin "${BRANCH}" || true
   fi
   echo "${SRC_CACHE}"

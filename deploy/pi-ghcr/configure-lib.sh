@@ -252,7 +252,7 @@ configure_print_summary() {
   echo "  Imagen:     $(configure_read_env_value "${cred_file}" NILOCARDMED_IMAGE || echo '?')"
   ser="$(configure_read_env_value "${cred_file}" NILOCARDMED_SER__URL || true)"
   [[ -n "${ser}" ]] && echo "  SER URL:    ${ser}"
-  echo "  Contraseña: (guardada — AP + login web)"
+  echo "  Contraseña: (guardada — BLE + login web)"
   echo "────────────────────────"
   echo ""
 }
