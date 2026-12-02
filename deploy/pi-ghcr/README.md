@@ -1,6 +1,6 @@
 # NiloCardmed — despliegue Pi vía GHCR
 
-Patrón [docs/09.ghcr_vm_deploy_standard.md](../../docs/09.ghcr_vm_deploy_standard.md), adaptado a **Raspberry Pi 4B** (y Pi Zero).
+Patrón [docs/09.ghcr_vm_deploy_standard.md](../../docs/09.ghcr_vm_deploy_standard.md), adaptado a **Raspberry Pi 4B** (Raspberry Pi OS 64-bit, `aarch64`).
 
 ## Desarrollo en Pi 4 — sin 10 min entre cambios
 

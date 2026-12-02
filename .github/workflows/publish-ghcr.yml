@@ -49,10 +49,10 @@ jobs:
         with:
           context: .
           file: Dockerfile
-          # Pi 4 arm64 + Pi Zero armv7
-          platforms: linux/arm64,linux/arm/v7
+          # Solo Pi 4 con Raspberry Pi OS 64-bit (aarch64)
+          platforms: linux/arm64
           push: true
-          # QEMU arm/v7 en ubuntu-latest es lento; la caché GHA evita recompilar BLE/apt en cada push.
+          # buildx+QEMU en ubuntu-latest; caché GHA evita repetir capas apt/BLE.
           cache-from: type=gha
           cache-to: type=gha,mode=max
           tags: |
