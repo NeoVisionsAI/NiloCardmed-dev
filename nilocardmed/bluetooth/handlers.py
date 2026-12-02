@@ -15,6 +15,13 @@ from nilocardmed.bluetooth.protocol import CommandContext, CommandHandler
 from nilocardmed.camera.exceptions import CameraError
 from nilocardmed.camera.service import CameraService
 from nilocardmed.config.models import AppConfig
+from nilocardmed.bluetooth.provisioning_handlers import (
+    handle_bluetooth_configure,
+    handle_bluetooth_get,
+    handle_bluetooth_refresh,
+    handle_bluetooth_restart,
+    handle_bluetooth_status,
+)
 from nilocardmed.cardmed.handlers import (
     handle_cardmed_configure,
     handle_cardmed_get,
@@ -59,9 +66,10 @@ def _save_config_and_trace(ctx: CommandContext, config: AppConfig, change: str, 
 
 
 def handle_auth(ctx: CommandContext, request: CommandRequest) -> dict[str, Any]:
+    from nilocardmed.bluetooth.auth_passwords import auth_password_valid
+
     password = request.payload.get("password")
-    expected = ctx.settings.password.get_secret_value()
-    if password != expected:
+    if not auth_password_valid(ctx, str(password) if password is not None else None):
         from nilocardmed.operations_log import trace
 
         trace("ble", "autenticación BLE fallida", data={"cmd": "auth"})
@@ -75,7 +83,8 @@ def handle_auth(ctx: CommandContext, request: CommandRequest) -> dict[str, Any]:
         "autenticación BLE OK",
         data={"device_name": ctx.settings.device_name, "expires_in": expires_in},
     )
-    return {"token": token, "expires_in": expires_in, "device_name": ctx.settings.device_name}
+    active = ctx.config_manager.get().bluetooth
+    return {"token": token, "expires_in": expires_in, "device_name": active.device_name}
 
 
 def handle_ping(_ctx: CommandContext, _request: CommandRequest) -> dict[str, Any]:
@@ -424,6 +433,11 @@ def register_operation_handlers(router) -> None:
         ("wifi_disconnect", handle_wifi_disconnect, []),
         ("wifi_status", handle_wifi_status, []),
         ("wifi_test", handle_wifi_test, []),
+        ("bluetooth_get", handle_bluetooth_get, ["get_bluetooth_config"]),
+        ("bluetooth_status", handle_bluetooth_status, []),
+        ("bluetooth_configure", handle_bluetooth_configure, ["configure_bluetooth"]),
+        ("bluetooth_refresh", handle_bluetooth_refresh, ["bluetooth_republish"]),
+        ("bluetooth_restart", handle_bluetooth_restart, []),
         ("cardmed_get", handle_cardmed_get, ["get_cardmed_config"]),
         ("cardmed_configure", handle_cardmed_configure, ["configure_cardmed", "configurar"]),
         ("cardmed_scan_qr", handle_cardmed_scan_qr, ["scan_cardmed_qr"]),

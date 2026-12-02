@@ -23,6 +23,9 @@ PRIVILEGED_COMMANDS: frozenset[str] = frozenset(
         "set_camera_device",
         "cardmed_scan_qr",
         "scan_cardmed_qr",
+        "bluetooth_configure",
+        "configure_bluetooth",
+        "bluetooth_restart",
     }
 )
 

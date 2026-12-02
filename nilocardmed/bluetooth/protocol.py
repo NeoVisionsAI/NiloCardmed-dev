@@ -118,8 +118,9 @@ class CommandRouter:
             token = request.token
             if not self._context.privileged.is_privileged(token):
                 password = request.payload.get("password")
-                expected = settings.password.get_secret_value()
-                if passwords_match(str(password) if password is not None else None, expected):
+                from nilocardmed.bluetooth.auth_passwords import auth_password_valid
+
+                if auth_password_valid(self._context, str(password) if password is not None else None):
                     if token:
                         self._context.privileged.elevate(token)
                 else:

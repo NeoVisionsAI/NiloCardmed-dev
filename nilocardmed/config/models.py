@@ -216,7 +216,10 @@ class BluetoothSettings(BaseModel):
 
     enabled: bool = True
     device_name: str = "NiloCardmed"
-    password: SecretStr = Field(default=SecretStr("changeme"))
+    password: SecretStr = Field(
+        default=SecretStr("0000"),
+        description="Contraseña comando auth BLE/GATT (independiente del login HTTP si se define CONNECTION_PASSWORD)",
+    )
     backend: Literal["auto", "bluez", "mock"] = "auto"
     adapter: str = "hci0"
     adapter_address: str | None = None
@@ -634,6 +637,7 @@ class EnvironmentSettings(BaseSettings):
     def apply_to(self, config: AppConfig) -> AppConfig:
         """Fusiona valores de entorno sobre la configuración cargada."""
         merged = config.model_copy(deep=True)
+        persisted_config = self.config_path.exists()
         for section_name in (
             "ser",
             "wifi",
@@ -650,22 +654,18 @@ class EnvironmentSettings(BaseSettings):
             section_merged = getattr(merged, section_name)
             section_defaults = type(section_env)()
             for field_name in type(section_env).model_fields:
+                if (
+                    persisted_config
+                    and section_name == "bluetooth"
+                    and field_name == "enabled"
+                ):
+                    continue
                 env_value = getattr(section_env, field_name)
                 default_value = getattr(section_defaults, field_name)
                 if self._compare_config_value(env_value) != self._compare_config_value(
                     default_value
                 ):
                     setattr(section_merged, field_name, env_value)
-        if self.connection_password is not None:
-            pwd = self.connection_password.get_secret_value()
-            if pwd:
-                merged.bluetooth.password = self.connection_password
-        return merged
-
-    def public_summary(self) -> dict[str, Any]:
-        """Resumen seguro para logs (sin secretos)."""
-        return {
-            "data_dir": str(self.data_dir),
             "config_path": str(self.config_path),
             "log_dir": str(self.log_dir) if self.log_dir else None,
             "log_level": self.log_level,

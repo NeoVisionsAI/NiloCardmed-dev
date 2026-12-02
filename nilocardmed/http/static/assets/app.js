@@ -121,7 +121,12 @@
     }
     if (typeof res.data === "object" && res.data.ok === false) {
       const err = res.data.error || "comando fallido";
-      throw new Error(typeof err === "string" ? err : JSON.stringify(err));
+      const errStr = typeof err === "string" ? err : JSON.stringify(err);
+      if (cmd !== "auth" && (errStr === "unauthorized" || errStr === "privileged_auth_required")) {
+        setAuthenticated(false);
+        toast("Sesión caducada o reinicio del servicio. Vuelve a entrar.");
+      }
+      throw new Error(errStr);
     }
     return res.data;
   }
@@ -364,6 +369,102 @@
     if (token && tabId === "cardmed") {
       $("#btn-cardmed-get").click();
     }
+    if (token && tabId === "bluetooth") {
+      refreshBluetoothPanel();
+    }
+  }
+
+  function yesNo(value) {
+    if (value === true) return "Sí";
+    if (value === false) return "No";
+    return NA;
+  }
+
+  function fillMetaList(el, rows) {
+    el.innerHTML = rows
+      .map(([label, value]) => `<dt>${label}</dt><dd>${value ?? NA}</dd>`)
+      .join("");
+  }
+
+  function applyBluetoothForm(bt) {
+    if (!bt) return;
+    $("#bt-enabled").checked = bt.enabled === true;
+    $("#bt-advertise").checked = bt.advertise !== false;
+    $("#bt-device-name").value = bt.device_name || "";
+  }
+
+  async function refreshBluetoothPanel() {
+    const meta = $("#bt-meta");
+    try {
+      const res = await apiCommand("bluetooth_status", {}, TIMEOUT.command);
+      const data = res.data || {};
+      const bt = data.bluetooth || {};
+      const runtime = data.runtime || {};
+      const diag = data.adapter_diag || {};
+      const adapter = diag.adapter || {};
+      applyBluetoothForm(bt);
+      fillMetaList($("#bt-status-list"), [
+        ["Nombre en escáner", adapter.alias || bt.device_name || NA],
+        ["Servicio GATT en proceso", yesNo(runtime.service_running)],
+        ["Salud GATT", runtime.gatt_healthy == null ? NA : yesNo(runtime.gatt_healthy)],
+        ["Cliente BLE conectado", yesNo(runtime.has_active_client)],
+        ["Backend", runtime.backend || bt.backend || NA],
+        ["Adaptador encendido", yesNo(adapter.powered)],
+        ["Descubrible (clásico)", yesNo(adapter.discoverable)],
+        ["Visible en escaneo BLE", yesNo(diag.visible_for_ble_scan)],
+        ["Anuncio LE activo", yesNo(adapter.le_advertising_active)],
+      ]);
+      fillMetaList($("#bt-uuid-list"), [
+        ["Servicio", bt.service_uuid],
+        ["RX (escritura cliente)", bt.rx_characteristic_uuid],
+        ["TX (notificaciones)", bt.tx_characteristic_uuid],
+      ]);
+      if (diag.note) meta.textContent = diag.note;
+      else if (diag.error) meta.textContent = diag.error;
+      else meta.textContent = "Estado actualizado.";
+    } catch (e) {
+      meta.textContent = formatError(e);
+      setBanner(formatError(e));
+    }
+  }
+
+  async function saveBluetoothConfig() {
+    const hint = $("#bt-save-hint");
+    hide(hint);
+    const payload = {
+      enabled: $("#bt-enabled").checked,
+      advertise: $("#bt-advertise").checked,
+      device_name: $("#bt-device-name").value.trim(),
+      apply_now: true,
+    };
+    const btPwd = $("#bt-password").value;
+    if (btPwd) {
+      payload.password = btPwd;
+    }
+    try {
+      const res = await apiCommand("bluetooth_configure", payload, TIMEOUT.command);
+      const data = res.data || {};
+      applyBluetoothForm(data.bluetooth);
+      let msg = data.hint || "Configuración guardada.";
+      if (data.restart_required) {
+        msg += " Reinicia NiloCardmed para aplicar todos los cambios.";
+      } else if (data.runtime_action === "started") {
+        msg = "Bluetooth activado. Espera 5–10 s y pulsa «Actualizar estado». Busca «NiloCardmedBT» en el móvil.";
+      } else if (data.runtime_error) {
+        msg = `Guardado en disco, pero BLE no arrancó: ${data.runtime_error}`;
+      }
+      if (data.alias_applied && data.alias_applied.ok === false) {
+        msg += " No se pudo fijar el nombre en el adaptador — revisa permisos Bluetooth.";
+      } else if (data.alias_applied && data.alias_applied.ok) {
+        msg += ` Nombre en adaptador: ${data.alias_applied.name || payload.device_name}.`;
+      }
+      hint.textContent = msg;
+      show(hint);
+      toast(msg);
+      await refreshBluetoothPanel();
+    } catch (e) {
+      setBanner(formatError(e));
+    }
   }
 
   function bindPasswordToggle(inputId, btnId) {
@@ -551,6 +652,36 @@
       resultEl.className = "hint hint--warn";
       show(resultEl);
       setBanner(formatError(e));
+    }
+  }));
+
+  // --- Bluetooth ---
+  $("#btn-bt-refresh").addEventListener("click", () => runQueued(refreshBluetoothPanel));
+
+  $("#btn-bt-republish").addEventListener("click", () => runQueued(async () => {
+    try {
+      await apiCommand("bluetooth_refresh", {}, TIMEOUT.command);
+      toast("Anuncio BLE actualizado.");
+      await refreshBluetoothPanel();
+    } catch (e) {
+      setBanner(formatError(e));
+    }
+  }));
+
+  $("#btn-bt-save").addEventListener("click", () => runQueued(saveBluetoothConfig));
+
+  $("#btn-bt-restart").addEventListener("click", () => runQueued(async () => {
+    try {
+      await apiCommand("bluetooth_restart", {}, TIMEOUT.command);
+      toast("Servicio GATT reiniciado.");
+      await refreshBluetoothPanel();
+    } catch (e) {
+      const msg = formatError(e);
+      if (msg.includes("bluetooth_not_running")) {
+        toast("BLE no está activo en este proceso. Actívalo y reinicia NiloCardmed.");
+      } else {
+        setBanner(msg);
+      }
     }
   }));
 
@@ -795,6 +926,14 @@
 
   bindPasswordToggle("#login-password", "#login-toggle-pw");
   bindPasswordToggle("#wifi-password", "#wifi-toggle-pw");
+  bindPasswordToggle("#bt-password", "#bt-toggle-pw");
+
+  $("#btn-logout").addEventListener("click", () => {
+    setBanner("");
+    setAuthenticated(false);
+    toast("Sesión cerrada.");
+    $("#login-password").value = "";
+  });
 
   // Init
   loadDeviceInfo();

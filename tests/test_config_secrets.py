@@ -71,6 +71,30 @@ def test_environment_settings_accepts_json_str_list(monkeypatch):
     assert env.bluetooth.allowed_commands_without_auth == ["auth"]
 
 
+def test_bluetooth_enabled_from_file_when_env_not_explicit(monkeypatch, tmp_path: Path):
+    """Sin NILOCARDMED_BLUETOOTH__ENABLED en el entorno, enabled viene de config.json."""
+    (tmp_path / "config.json").write_text(
+        json.dumps({"bluetooth": {"enabled": True}}),
+        encoding="utf-8",
+    )
+    env = EnvironmentSettings().model_copy(
+        update={"data_dir": tmp_path, "bluetooth": BluetoothSettings(enabled=False)}
+    )
+    config = ConfigManager(env).load()
+    assert config.bluetooth.enabled is True
+
+
+def test_bluetooth_enabled_respects_file_over_env(monkeypatch, tmp_path: Path):
+    (tmp_path / "config.json").write_text(
+        json.dumps({"bluetooth": {"enabled": True}}),
+        encoding="utf-8",
+    )
+    monkeypatch.setenv("NILOCARDMED_BLUETOOTH__ENABLED", "false")
+    env = EnvironmentSettings().model_copy(update={"data_dir": tmp_path})
+    config = ConfigManager(env).load()
+    assert config.bluetooth.enabled is True
+
+
 def test_apply_to_overrides_secrets_password_from_env(monkeypatch, tmp_path: Path):
     """NILOCARDMED_*__PASSWORD debe pisar secrets.json (SecretStr no enmascarado)."""
     secrets_path(tmp_path).write_text(
@@ -84,7 +108,8 @@ def test_apply_to_overrides_secrets_password_from_env(monkeypatch, tmp_path: Pat
 
     config = ConfigManager(env).load()
 
-    assert config.bluetooth.password.get_secret_value() == "cardmed"
+    assert env.connection_password.get_secret_value() == "cardmed"
+    assert config.bluetooth.password.get_secret_value() == "changeme"
 
 
 def test_connection_password_fallback_from_legacy_bluetooth_env(monkeypatch, tmp_path: Path):

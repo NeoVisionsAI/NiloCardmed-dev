@@ -49,11 +49,13 @@
     <section id="view-main" class="view" hidden>
       <div class="main-top">
         <p id="header-subtitle" class="main-device">—</p>
+        <button type="button" id="btn-logout" class="btn btn--secondary btn--sm main-logout">Cerrar sesión</button>
       </div>
 
       <nav class="tabs" role="tablist">
         <button type="button" class="tab tab--active" data-tab="status" role="tab">Estado</button>
         <button type="button" class="tab" data-tab="wifi" role="tab">WiFi</button>
+        <button type="button" class="tab" data-tab="bluetooth" role="tab">Bluetooth</button>
         <button type="button" class="tab" data-tab="camera" role="tab">Cámara</button>
         <button type="button" class="tab" data-tab="cardmed" role="tab">CardMed</button>
       </nav>
@@ -94,6 +96,48 @@
           <button type="button" id="btn-wifi-connect" class="btn btn--primary">Conectar</button>
         </div>
         <pre id="wifi-result" class="json-pre" hidden></pre>
+      </div>
+
+      <div id="panel-bluetooth" class="panel tab-panel" hidden role="tabpanel">
+        <p class="hint hint--info">
+          Otros dispositivos pueden configurar el equipo vía <strong>BLE GATT</strong>
+          (mismo JSON que <code>POST /api/command</code>) o vía esta web si están en la misma red.
+        </p>
+        <div class="toolbar">
+          <button type="button" id="btn-bt-refresh" class="btn btn--primary btn--icon">
+            <span class="btn-icon-svg" aria-hidden="true">↻</span> Actualizar estado
+          </button>
+          <button type="button" id="btn-bt-republish" class="btn btn--secondary">Republicar anuncio</button>
+          <span id="bt-meta" class="hint">Sin datos</span>
+        </div>
+        <dl id="bt-status-list" class="meta-list bluetooth-status"></dl>
+        <div class="cardmed-subpanel">
+          <p class="section-label">UUIDs GATT (Nordic UART)</p>
+          <dl id="bt-uuid-list" class="meta-list meta-list--compact"></dl>
+        </div>
+        <div class="cardmed-subpanel">
+          <p class="section-label">Configuración</p>
+          <label class="field-check">
+            <input type="checkbox" id="bt-enabled"> Bluetooth habilitado
+          </label>
+          <label class="field-check">
+            <input type="checkbox" id="bt-advertise"> Anunciar red BLE (descubrible)
+          </label>
+          <label class="field-label" for="bt-device-name">Nombre visible (escáner BLE)</label>
+          <input id="bt-device-name" type="text" class="input-text" maxlength="32" autocomplete="off">
+          <label class="field-label" for="bt-password">Contraseña BLE (comando <code>auth</code>)</label>
+          <div class="input-wrap">
+            <input id="bt-password" type="password" class="input-text" autocomplete="new-password" placeholder="0000 por defecto">
+            <button type="button" id="bt-toggle-pw" class="btn-icon btn-eye" aria-label="Mostrar contraseña"></button>
+          </div>
+          <p class="hint">No es el PIN de emparejamiento del sistema; es la clave del protocolo NiloCardmed. Déjala vacía al guardar si no quieres cambiarla.</p>
+          <p class="hint">Si el móvil muestra el nombre del PC, pulsa Guardar y Republicar anuncio (o Reiniciar GATT).</p>
+          <div class="inline-row">
+            <button type="button" id="btn-bt-save" class="btn btn--primary">Guardar</button>
+            <button type="button" id="btn-bt-restart" class="btn btn--secondary">Reiniciar GATT</button>
+          </div>
+          <p id="bt-save-hint" class="hint" hidden></p>
+        </div>
       </div>
 
       <div id="panel-camera" class="panel tab-panel" hidden role="tabpanel">

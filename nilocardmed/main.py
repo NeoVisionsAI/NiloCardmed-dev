@@ -23,6 +23,8 @@ from nilocardmed.wifi.service import WifiService
 from nilocardmed.bluetooth.cli import run_bluetooth_cli
 from nilocardmed.bluetooth.service import BluetoothService
 from nilocardmed.bluetooth.supervisor import BluetoothSupervisor
+from nilocardmed.bluetooth import daemon_control, runtime_hooks
+from nilocardmed.bluetooth.protocol import build_router
 from nilocardmed.http.server import HttpProvisioningService
 from nilocardmed.cardmed.cli import run_cardmed_cli
 from nilocardmed.resilience.cli import run_health_cli
@@ -138,10 +140,19 @@ def run_daemon() -> int:
         watchdog.start(shutdown)
         logger.info("Watchdog de muestreo iniciado")
 
+    provisioning_router = build_router(config.bluetooth, config_manager, env)
+    daemon_control.register_control(shutdown, config_manager, env, provisioning_router)
+
     bluetooth_service: BluetoothService | None = None
     bluetooth_supervisor: BluetoothSupervisor | None = None
     if config.bluetooth.enabled:
-        bluetooth_service = BluetoothService(config.bluetooth, config_manager, env)
+        bluetooth_service = BluetoothService(
+            config.bluetooth,
+            config_manager,
+            env,
+            router=provisioning_router,
+        )
+        runtime_hooks.register(bluetooth_service)
         bluetooth_service.start(shutdown)
         logger.info(
             "Servicio Bluetooth iniciado (backend=%s, name=%s)",
@@ -160,6 +171,7 @@ def run_daemon() -> int:
                 config.resilience.bluetooth_supervisor_enabled,
             )
     else:
+        runtime_hooks.clear()
         logger.info("Bluetooth deshabilitado")
 
     http_service: HttpProvisioningService | None = None
@@ -169,6 +181,7 @@ def run_daemon() -> int:
             config_manager,
             env,
             config.bluetooth,
+            router=provisioning_router,
         )
         http_service.start(shutdown)
         if http_service.is_active:
@@ -208,6 +221,7 @@ def run_daemon() -> int:
 
     if bluetooth_service is not None:
         bluetooth_service.stop(shutdown)
+        runtime_hooks.clear()
 
     if http_service is not None:
         http_service.stop()

@@ -29,7 +29,7 @@ def _mock_service() -> BluetoothService:
 
 def test_auth_and_ping():
     service = _mock_service()
-    auth_raw = json.dumps({"cmd": "auth", "password": "changeme"}).encode()
+    auth_raw = json.dumps({"cmd": "auth", "password": "0000"}).encode()
     auth = json.loads(decode_frames(service.process_mock_frames(auth_raw)).decode())
     assert auth["ok"] is True
     token = auth["data"]["token"]
@@ -45,7 +45,7 @@ def test_health_status_command():
     auth = json.loads(
         decode_frames(
             service.process_mock_frames(
-                json.dumps({"cmd": "auth", "password": "changeme"}).encode()
+                json.dumps({"cmd": "auth", "password": "0000"}).encode()
             )
         ).decode()
     )
@@ -66,7 +66,7 @@ def test_system_info_and_time_get():
     auth = json.loads(
         decode_frames(
             service.process_mock_frames(
-                json.dumps({"cmd": "auth", "password": "changeme"}).encode()
+                json.dumps({"cmd": "auth", "password": "0000"}).encode()
             )
         ).decode()
     )
@@ -109,3 +109,4 @@ def test_system_info_and_time_get():
     assert "battery_status" in commands["data"]["commands"]
     assert "camera_test" in commands["data"]["commands"]
     assert "wifi_disconnect" in commands["data"]["commands"]
+    assert "bluetooth_status" in commands["data"]["commands"]

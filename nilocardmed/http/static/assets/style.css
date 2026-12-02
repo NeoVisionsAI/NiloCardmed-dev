@@ -311,15 +311,24 @@ body {
 
 /* Main view */
 .main-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
   margin-bottom: 12px;
 }
 
 .main-device {
   margin: 0;
+  flex: 1;
   font-size: 0.8125rem;
   font-weight: 600;
   color: var(--text-muted);
   text-align: center;
+}
+
+.main-logout {
+  flex-shrink: 0;
 }
 
 .tabs {
@@ -541,6 +550,32 @@ body {
   margin: 1px 0 0;
   font-weight: 600;
   font-size: 0.875rem;
+}
+
+.meta-list--compact dt {
+  font-size: 0.625rem;
+}
+
+.meta-list--compact dd {
+  font-size: 0.75rem;
+  font-weight: 500;
+  word-break: break-all;
+}
+
+.field-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.field-check input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--primary);
 }
 
 .cardmed-block { margin-bottom: 14px; }

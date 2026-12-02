@@ -20,6 +20,27 @@ NILOCARDMED_DATA_DIR=./data python -m nilocardmed.main
 
 La configuración persistida se guarda en `data/config.json`. Las variables de entorno con prefijo `NILOCARDMED_` sobreescriben los valores del fichero (ver `.env.example`).
 
+### Arranque rápido (`nilo-launch.sh`)
+
+En **PC Debian** (detecta CPU y usa perfil PC):
+
+```bash
+cp -n .env.example .env
+chmod +x scripts/nilo-launch.sh
+./scripts/nilo-launch.sh all
+# GUI: http://127.0.0.1:8080/
+```
+
+En **Raspberry Pi** (perfil Pi: AP `192.192.192.192`, scripts WiFi del host):
+
+```bash
+./scripts/nilo-launch.sh --device pi all
+```
+
+Forzar perfil en PC: `./scripts/nilo-launch.sh --device pc up` · Parar: `./scripts/nilo-launch.sh down` · Logs: `./scripts/nilo-launch.sh logs`
+
+En el primer `up`/`all` se ejecuta `ensure-local-host-ready.sh` (pide **sudo una vez**: grupos `bluetooth`, política D-Bus, BlueZ).
+
 ## Docker y despliegue en Raspberry Pi (Fase 1)
 
 Guía paso a paso (recomendada): **[docs/DESPLIEGUE.md](docs/DESPLIEGUE.md)** — incluye checklist, logs y troubleshooting.

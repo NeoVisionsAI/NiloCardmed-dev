@@ -58,4 +58,12 @@ done
 systemctl enable nilocardmed-wifi-ap.service 2>/dev/null || true
 systemctl restart nilocardmed-wifi-ap.service 2>/dev/null || true
 
+PI_USER="${SUDO_USER:-pi}"
+for _g in bluetooth video plugdev dialout docker; do
+  getent group "${_g}" >/dev/null 2>&1 && usermod -aG "${_g}" "${PI_USER}" 2>/dev/null || true
+done
+curl -fsSL "${RAW}/scripts/ensure-bluetooth-powered.sh" -o "${INSTALL_DIR}/scripts/ensure-bluetooth-powered.sh"
+chmod +x "${INSTALL_DIR}/scripts/ensure-bluetooth-powered.sh"
+INSTALL_DIR="${INSTALL_DIR}" ENV_FILE="${CRED}" bash "${INSTALL_DIR}/scripts/ensure-bluetooth-powered.sh" || true
+
 echo "Host Pi listo. AP GUI: http://192.192.192.192:8080/"

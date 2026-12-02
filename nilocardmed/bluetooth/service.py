@@ -24,11 +24,12 @@ class BluetoothService:
         settings: BluetoothSettings,
         config_manager: ConfigManager,
         env: EnvironmentSettings,
+        router: CommandRouter | None = None,
     ) -> None:
         self.settings = settings
         self._config_manager = config_manager
         self._env = env
-        self._router: CommandRouter | None = None
+        self._router = router
         self._backend: BluetoothBackend | None = None
         self._thread: threading.Thread | None = None
         self._shutdown = threading.Event()
@@ -105,7 +106,10 @@ class BluetoothService:
 
     def ensure_adapter_visibility(self) -> bool:
         """Mantiene discoverable/pairable en on (reactiva si BlueZ los apagó)."""
-        result = ensure_adapter_visibility(adapter_address=self._adapter_address())
+        result = ensure_adapter_visibility(
+            adapter_address=self._adapter_address(),
+            alias=self.settings.device_name,
+        )
         if not result["ok"]:
             logger.warning(
                 "Discoverable/pairable no confirmados tras reintento: %s",
@@ -139,6 +143,10 @@ class BluetoothService:
         if self._backend is None:
             return False
         return self._backend.is_healthy()
+
+    @property
+    def is_started(self) -> bool:
+        return self._thread is not None and self._thread.is_alive()
 
     def _stop_backend(self) -> None:
         if self._backend is not None:

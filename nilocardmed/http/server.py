@@ -139,6 +139,11 @@ class ProvisioningHttpHandler(BaseHTTPRequestHandler):
                     "camera": {
                         "device_path": config.camera.device_path,
                     },
+                    "bluetooth": {
+                        "enabled": config.bluetooth.enabled,
+                        "device_name": config.bluetooth.device_name,
+                        "advertise": config.bluetooth.advertise,
+                    },
                 },
             )
             return
@@ -193,9 +198,11 @@ def create_http_server(
     config_manager: ConfigManager,
     env: EnvironmentSettings,
     bluetooth_settings: BluetoothSettings,
+    router: CommandRouter | None = None,
 ) -> ThreadingHTTPServer:
-    """Crea el servidor HTTP enlazado al router de comandos existente."""
-    router = build_router(bluetooth_settings, config_manager, env)
+    """Crea el servidor HTTP enlazado al router de comandos (compartido con BLE si se indica)."""
+    if router is None:
+        router = build_router(bluetooth_settings, config_manager, env)
 
     class _Handler(ProvisioningHttpHandler):
         pass
@@ -246,11 +253,13 @@ class HttpProvisioningService:
         config_manager: ConfigManager,
         env: EnvironmentSettings,
         bluetooth_settings: BluetoothSettings,
+        router: CommandRouter | None = None,
     ) -> None:
         self.settings = settings
         self._config_manager = config_manager
         self._env = env
         self._bluetooth_settings = bluetooth_settings
+        self._router = router
         self._server: ThreadingHTTPServer | None = None
         self._thread: threading.Thread | None = None
 
@@ -271,6 +280,7 @@ class HttpProvisioningService:
                 self._config_manager,
                 self._env,
                 self._bluetooth_settings,
+                router=self._router,
             )
         except OSError as exc:
             logger.error("No se pudo iniciar servidor HTTP de aprovisionamiento: %s", exc)
