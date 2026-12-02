@@ -51,15 +51,30 @@ case "${MODE}" in
     "${DIR}/build-on-pi.sh" "$@"
     "${DIR}/deploy.sh"
     ;;
-  scripts)
+  pull|pull-and-setup|from-github)
+    if [[ ! -x "${DIR}/pull-and-setup.sh" ]]; then
+      REPO="${NILO_GHCR_REPO:-NeoVisionsAI/NiloCardmed-dev}"
+      BRANCH="${NILO_GHCR_BRANCH:-main}"
+      curl -fsSL "https://raw.githubusercontent.com/${REPO}/${BRANCH}/deploy/pi-ghcr/pull-and-setup.sh" \
+        -o "${DIR}/pull-and-setup.sh"
+      chmod +x "${DIR}/pull-and-setup.sh"
+    fi
+    if [[ "${EUID}" -ne 0 ]]; then
+      exec sudo -E env NILO_DEPLOY_DIR="${DIR}" "${DIR}/pull-and-setup.sh"
+    else
+      env NILO_DEPLOY_DIR="${DIR}" "${DIR}/pull-and-setup.sh"
+    fi
+    ;;
+  scripts|refresh|host)
     "${DIR}/bootstrap.sh"
     ensure_configured
-    sudo "${DIR}/install-host.sh"
+    sudo env NILO_DEPLOY_DIR="${DIR}" "${DIR}/install-host.sh"
     ;;
   *)
-    echo "Uso: ./update.sh [fast|image|build-local|all|scripts|configure|wizard|ready|ble|web]"
+    echo "Uso: ./update.sh [fast|pull|image|build-local|all|scripts|configure|wizard|ready|ble|web]"
     echo ""
     echo "  fast|dev|sync  RECOMENDADO Pi 4: monta código + restart (~10 s por cambio)"
+    echo "  pull|refresh   bootstrap + install-host desde GitHub (un comando, con sudo si hace falta)"
     echo "  all        bootstrap + configure (1ª vez) + host + docker pull/up"
     echo "  image      pull GHCR + up (solo si hubo publish)"
     echo "  build-local  rebuild imagen (solo si cambian deps/Dockerfile) + up"

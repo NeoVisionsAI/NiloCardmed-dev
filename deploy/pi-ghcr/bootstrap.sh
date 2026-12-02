@@ -22,6 +22,7 @@ FILES=(
   nilocardmed.service.in
   pi-ready.sh
   build-on-pi.sh
+  pull-and-setup.sh
   README.md
 )
 
