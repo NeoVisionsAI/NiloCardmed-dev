@@ -21,21 +21,18 @@ Desarrollo desde el PC con el repo en la Pi:
 ./fast-deploy.sh --src /ruta/al/clone --no-pull
 ```
 
-## Primera instalación (sin editar ficheros a mano)
+## Pi nueva — un solo script (`go.sh`)
 
 ```bash
-sudo apt update && sudo apt install -y docker.io docker-compose-plugin curl
-sudo usermod -aG docker "$USER"
-# cerrar sesión SSH y volver
-
 mkdir -p ~/nilocardmed-pi && cd ~/nilocardmed-pi
-curl -fsSL "https://raw.githubusercontent.com/NeoVisionsAI/NiloCardmed-dev/main/deploy/pi-ghcr/bootstrap.sh" -o bootstrap.sh
-chmod +x bootstrap.sh
-./bootstrap.sh
-
-# Un solo comando: descarga scripts, asistente interactivo, host AP, contenedor
-sudo ./update.sh
+curl -fsSL "https://raw.githubusercontent.com/NeoVisionsAI/NiloCardmed-dev/main/deploy/pi-ghcr/go.sh" -o go.sh
+chmod +x go.sh
+./go.sh
 ```
+
+Eso hace: scripts desde GitHub, host (Docker/BLE, sin AP), asistente si falta, `/var/lib/nilocardmed`, pull GHCR, contenedor y pi-ready.
+
+Otra Pi o actualizar todo: vuelve a ejecutar `./go.sh`. Cambios solo de código: `./update.sh fast`.
 
 El asistente (`configure.sh`) te pedirá:
 

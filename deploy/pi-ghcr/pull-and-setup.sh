@@ -45,7 +45,5 @@ fi
 run_host_install
 
 echo ""
-echo "Listo. Siguiente:"
-echo "  cd ${DIR}"
-echo "  ./update.sh fast      # desplegar app (~10 s tras el primer pull/build)"
-echo "  ./pi-ready.sh         # BLE + navegador"
+echo "Scripts host OK. Para dejar la app funcionando (todo automático):"
+echo "  cd ${DIR} && ./go.sh"

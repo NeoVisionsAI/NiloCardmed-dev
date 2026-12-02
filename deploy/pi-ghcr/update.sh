@@ -26,8 +26,11 @@ case "${MODE}" in
   wizard)
     "${DIR}/configure.sh" --wizard
     ;;
-  ready|go)
+  ready)
     "${DIR}/pi-ready.sh" all
+    ;;
+  go|start|boot)
+    exec "${DIR}/go.sh" "${@:2}"
     ;;
   ble)
     "${DIR}/pi-ready.sh" ble
@@ -80,9 +83,10 @@ case "${MODE}" in
     sudo env NILO_DEPLOY_DIR="${DIR}" "${DIR}/install-host.sh"
     ;;
   *)
-    echo "Uso: ./update.sh [fast|pull|image|build-local|all|scripts|configure|wizard|ready|ble|web]"
+    echo "Uso: ./update.sh [go|fast|pull|image|build-local|all|scripts|configure|wizard|ready|ble|web]"
     echo ""
-    echo "  fast|dev|sync  RECOMENDADO Pi 4: monta código + restart (~10 s por cambio)"
+    echo "  go           Pi nueva / todo en uno (mismo que ./go.sh)"
+    echo "  fast|dev|sync  solo cambios de código (~10 s)"
     echo "  pull|refresh   bootstrap + install-host desde GitHub (un comando, con sudo si hace falta)"
     echo "  all        bootstrap + configure (1ª vez) + host + docker pull/up"
     echo "  image      pull GHCR + up (solo si hubo publish)"
