@@ -187,6 +187,7 @@ configure_apply_core_env() {
   configure_update_env_file "${cred_file}" "WIFI_AP_PASSWORD" "${password}"
   configure_update_env_file "${cred_file}" "NILOCARDMED_SAMPLING__INTERVAL_SECONDS" "${interval}"
   configure_update_env_file "${cred_file}" "NILOCARDMED_BLUETOOTH__ENABLED" "true"
+  configure_update_env_file "${cred_file}" "NILOCARDMED_BLE_HOST_MINIMAL" "true"
   configure_update_env_file "${cred_file}" "NILOCARDMED_HTTP__ENABLED" "true"
   configure_update_env_file "${cred_file}" "NILOCARDMED_HTTP__HOST" "0.0.0.0"
   configure_update_env_file "${cred_file}" "NILOCARDMED_HTTP__AP_IP" "192.192.192.192"

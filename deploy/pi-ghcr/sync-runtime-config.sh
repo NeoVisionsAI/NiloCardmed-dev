@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# Ajusta config.json en /data para que coincida con credentials.env (sin rebuild de imagen).
+set -euo pipefail
+DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+CRED="${DIR}/credentials.env"
+[[ -f "${CRED}" ]] || exit 0
+# shellcheck disable=SC1091
+set -a && source "${CRED}" && set +a
+DATA="${HOST_DATA_DIR:-/var/lib/nilocardmed/data}"
+CFG="${DATA}/config.json"
+[[ -f "${CFG}" ]] || exit 0
+
+python3 - "${CFG}" <<'PY'
+import json
+import os
+import sys
+
+path = sys.argv[1]
+with open(path, encoding="utf-8") as f:
+    cfg = json.load(f)
+
+def env_bool(name: str) -> bool | None:
+    v = os.environ.get(name, "").strip().lower()
+    if v in ("1", "true", "yes", "on"):
+        return True
+    if v in ("0", "false", "no", "off"):
+        return False
+    return None
+
+ble = env_bool("NILOCARDMED_BLUETOOTH__ENABLED")
+if ble is not None:
+    cfg.setdefault("bluetooth", {})["enabled"] = ble
+http_on = env_bool("NILOCARDMED_HTTP__ENABLED")
+if http_on is not None:
+    cfg.setdefault("http", {})["enabled"] = http_on
+if os.environ.get("NILOCARDMED_HTTP__BIND_AP_ONLY", "").strip().lower() in ("0", "false", "no", "off"):
+    cfg.setdefault("http", {})["bind_ap_only"] = False
+if os.environ.get("NILOCARDMED_HTTP__HOST"):
+    cfg.setdefault("http", {})["host"] = os.environ["NILOCARDMED_HTTP__HOST"]
+
+with open(path, "w", encoding="utf-8") as f:
+    json.dump(cfg, f, indent=2, ensure_ascii=False)
+    f.write("\n")
+print(f"[sync-runtime-config] Actualizado {path}")
+PY

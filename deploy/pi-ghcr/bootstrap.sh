@@ -28,6 +28,7 @@ FILES=(
   pull-and-setup.sh
   go.sh
   status.sh
+  sync-runtime-config.sh
   README.md
 )
 

@@ -106,6 +106,15 @@ if ! bluetoothctl show 2>/dev/null | grep -q "Powered: yes"; then
   bluetoothctl power on 2>/dev/null || true
 fi
 
+host_ble_minimal="$(read_env_value "NILOCARDMED_BLE_HOST_MINIMAL" "${ENV_FILE}" || true)"
+case "${host_ble_minimal,,}" in
+  1 | true | yes | on)
+    echo "[nilocardmed] Bluetooth host: solo encendido (BLE GATT lo gestiona el contenedor Docker)."
+    bluetoothctl show 2>/dev/null | grep -E 'Powered|Alias' || true
+    exit 0
+    ;;
+esac
+
 bluetoothctl discoverable on 2>/dev/null || true
 bluetoothctl pairable on 2>/dev/null || true
 

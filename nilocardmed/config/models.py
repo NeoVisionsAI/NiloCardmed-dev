@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 from typing import Annotated, Any, Literal
 
@@ -658,6 +659,7 @@ class EnvironmentSettings(BaseSettings):
                     persisted_config
                     and section_name == "bluetooth"
                     and field_name == "enabled"
+                    and not os.environ.get("NILOCARDMED_BLUETOOTH__ENABLED", "").strip()
                 ):
                     continue
                 env_value = getattr(section_env, field_name)

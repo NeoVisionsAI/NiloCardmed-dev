@@ -81,6 +81,7 @@ enable_runtime_flags() {
   # Monitor / LAN: la web responde en 127.0.0.1 (no hace falta AP solo para configurar)
   configure_update_env_file "${CRED}" "NILOCARDMED_HTTP__BIND_AP_ONLY" "false"
   configure_update_env_file "${CRED}" "NILOCARDMED_HTTP__HOST" "0.0.0.0"
+  configure_update_env_file "${CRED}" "NILOCARDMED_BLE_HOST_MINIMAL" "true"
 
   local deploy_file="${INSTALL_DIR}/deploy.env"
   sudo mkdir -p "${INSTALL_DIR}"
@@ -159,9 +160,13 @@ cmd_ready() {
   echo "[pi-ready] Preparando NiloCardmed (BLE + web)…"
   enable_runtime_flags
   start_host_services
+  if [[ -x "${DIR}/sync-runtime-config.sh" ]]; then
+    bash "${DIR}/sync-runtime-config.sh" || true
+  fi
+  restart_app
+  sleep 4
   sudo INSTALL_DIR="${INSTALL_DIR}" ENV_FILE="${CRED}" \
     bash "${INSTALL_DIR}/scripts/ensure-bluetooth-powered.sh" || true
-  restart_app
 
   local port base name pwd i
   port="$(configure_read_env_value "${CRED}" NILOCARDMED_HTTP__PORT || echo 8080)"
@@ -176,21 +181,24 @@ cmd_ready() {
 
   name="$(configure_read_env_value "${CRED}" NILOCARDMED_BLUETOOTH__DEVICE_NAME || echo NiloCardmed)"
   pwd="$(read_login_password)"
+  local lan_ip
+  lan_ip="$(hostname -I 2>/dev/null | awk '{print $1}')"
+  [[ -z "${lan_ip}" ]] && lan_ip="—"
 
   echo ""
   echo "════════════════ NiloCardmed listo ════════════════"
   echo "  Estado:     contenedor + HTTP + Bluetooth activados"
   echo ""
   echo "  WEB (configura aquí WiFi, CardMed, cámara, etc.):"
-  echo "    URL:        ${base}"
+  echo "    En la Pi:     http://127.0.0.1:${port}/"
+  echo "    Desde otro PC: http://${lan_ip}:${port}/  (no uses 127.0.0.1 fuera de la Pi)"
   echo "    Contraseña: ${pwd}"
   echo ""
   echo "  BLE (NiloNode / emparejamiento sin AP hospital):"
   echo "    Nombre:     ${name}"
   echo "    Auth BLE:   misma contraseña que la web"
   echo ""
-  echo "  Comprueba GATT: docker logs nilocardmed 2>&1 | grep backend | tail -1"
-  echo "  (debe ser bluez, no mock)"
+  echo "  Comprueba:      ./status.sh"
   echo "═════════════════════════════════════════════════"
   echo ""
   echo "A partir de aquí solo necesitas la web (o BLE desde NiloNode)."
@@ -202,9 +210,13 @@ cmd_ble() {
   need_config
   ensure_host_scripts
   enable_runtime_flags
+  if [[ -x "${DIR}/sync-runtime-config.sh" ]]; then
+    bash "${DIR}/sync-runtime-config.sh" || true
+  fi
+  restart_app
+  sleep 2
   sudo INSTALL_DIR="${INSTALL_DIR}" ENV_FILE="${CRED}" \
     bash "${INSTALL_DIR}/scripts/ensure-bluetooth-powered.sh" || true
-  restart_app
   sleep 2
   local name pwd
   name="$(configure_read_env_value "${CRED}" NILOCARDMED_BLUETOOTH__DEVICE_NAME || echo NiloCardmed)"

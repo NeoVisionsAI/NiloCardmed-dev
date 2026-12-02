@@ -49,7 +49,7 @@ refresh_scripts() {
   local tmp f
   echo "[go] Actualizando scripts desde ${BRANCH}…"
   tmp="${DIR}/.go-fetch.$$"
-  for f in bootstrap.sh go.sh update.sh pull-and-setup.sh docker-cmd.sh ensure-docker.sh ensure-prereqs.sh status.sh fast-deploy.sh compose.sh; do
+  for f in bootstrap.sh go.sh update.sh pull-and-setup.sh docker-cmd.sh ensure-docker.sh ensure-prereqs.sh status.sh sync-runtime-config.sh fast-deploy.sh compose.sh; do
     if curl -fsSL "${BASE}/${f}" -o "${tmp}"; then
       mv -f "${tmp}" "${DIR}/${f}"
       chmod +x "${DIR}/${f}" 2>/dev/null || true
