@@ -13,6 +13,7 @@ FILES=(
   compose.sh
   docker-cmd.sh
   ensure-docker.sh
+  ensure-prereqs.sh
   fast-deploy.sh
   credentials.env.example
   configure-lib.sh

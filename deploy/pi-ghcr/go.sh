@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Pi nueva o re-instalación: un solo script (sin mkdir/usermod a mano).
+# Comprueba apt/curl/git, actualiza scripts desde GitHub, Docker, host, deploy.
 #
 #   mkdir -p ~/nilocardmed-pi && cd ~/nilocardmed-pi
 #   curl -fsSL "https://raw.githubusercontent.com/NeoVisionsAI/NiloCardmed-dev/main/deploy/pi-ghcr/go.sh" -o go.sh
@@ -23,11 +24,32 @@ fi
 mkdir -p "${DIR}"
 cd "${DIR}"
 
+ensure_prerequisites() {
+  local prereq="${DIR}/ensure-prereqs.sh"
+  if [[ -x "${prereq}" ]]; then
+    bash "${prereq}"
+    return
+  fi
+  if command -v curl >/dev/null 2>&1 && command -v git >/dev/null 2>&1; then
+    echo "[go] curl y git OK (ensure-prereqs.sh en el próximo refresh)"
+    return
+  fi
+  echo "[go] Instalando curl/git (apt)…"
+  export DEBIAN_FRONTEND=noninteractive
+  if [[ "${EUID}" -eq 0 ]]; then
+    apt-get update -qq
+    apt-get install -y -qq ca-certificates curl git
+  else
+    sudo apt-get update -qq
+    sudo apt-get install -y -qq ca-certificates curl git
+  fi
+}
+
 refresh_scripts() {
   local tmp f
   echo "[go] Actualizando scripts desde ${BRANCH}…"
   tmp="${DIR}/.go-fetch.$$"
-  for f in bootstrap.sh go.sh update.sh pull-and-setup.sh docker-cmd.sh ensure-docker.sh; do
+  for f in bootstrap.sh go.sh update.sh pull-and-setup.sh docker-cmd.sh ensure-docker.sh ensure-prereqs.sh; do
     if curl -fsSL "${BASE}/${f}" -o "${tmp}"; then
       mv -f "${tmp}" "${DIR}/${f}"
       chmod +x "${DIR}/${f}" 2>/dev/null || true
@@ -83,6 +105,7 @@ deploy_and_ready() {
 }
 
 main() {
+  ensure_prerequisites
   refresh_scripts
   run_install_host
   ensure_configuration
