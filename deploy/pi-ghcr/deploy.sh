@@ -32,10 +32,10 @@ if systemctl is-enabled nilocardmed.service >/dev/null 2>&1; then
   elif command -v sudo >/dev/null 2>&1; then
     sudo systemctl restart nilocardmed.service
   else
-    docker compose --env-file credentials.env up -d --remove-orphans
+    "${DIR}/compose.sh" up -d --remove-orphans
   fi
 else
-  docker compose --env-file credentials.env up -d --remove-orphans
+  "${DIR}/compose.sh" up -d --remove-orphans
 fi
 echo ""
 echo "Contenedor nilocardmed en marcha."

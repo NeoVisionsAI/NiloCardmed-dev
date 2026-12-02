@@ -1,6 +1,25 @@
 # NiloCardmed — despliegue Pi vía GHCR
 
-Patrón [docs/09.ghcr_vm_deploy_standard.md](../../docs/09.ghcr_vm_deploy_standard.md), adaptado a **Raspberry Pi Zero 2 W**.
+Patrón [docs/09.ghcr_vm_deploy_standard.md](../../docs/09.ghcr_vm_deploy_standard.md), adaptado a **Raspberry Pi 4B** (y Pi Zero).
+
+## Desarrollo en Pi 4 — sin 10 min entre cambios
+
+```bash
+cd ~/nilocardmed-pi
+./bootstrap.sh   # si faltan scripts nuevos
+./update.sh fast # git pull + monta código + restart (~10 s por iteración)
+./pi-ready.sh
+```
+
+**Solo una vez** en la Pi (o cuando cambien `requirements.txt` / Dockerfile): `./update.sh build` o la primera `./update.sh fast` (pull GHCR o build).
+
+**Cada cambio de código** (`nilocardmed/*.py`): push en GitHub → en la Pi `git pull` + `./fast-deploy.sh` — **no vuelvas a ejecutar `build-local`**.
+
+Desarrollo desde el PC con el repo en la Pi:
+
+```bash
+./fast-deploy.sh --src /ruta/al/clone --no-pull
+```
 
 ## Primera instalación (sin editar ficheros a mano)
 
@@ -79,30 +98,17 @@ sudo systemctl status nilocardmed nilocardmed-wifi-ap
 
 ## No esperar 15–40 min de GitHub Actions
 
-| Qué cambiaste | Qué hacer en la Pi (minutos, no Actions) |
-|---------------|------------------------------------------|
-| Solo `deploy/pi-ghcr/*` (scripts, pi-ready) | `./bootstrap.sh` → `./pi-ready.sh` |
-| Código Python / Dockerfile | **`./update.sh build-local`** (build **nativo** en la Pi) |
-| Imagen ya publicada en GHCR | `./update.sh image` (pull) |
+| Qué cambiaste | Qué hacer en la Pi |
+|---------------|-------------------|
+| Código Python (`nilocardmed/`) | **`./update.sh fast`** (~10 s; sin docker build) |
+| Solo `deploy/pi-ghcr/*` | `./bootstrap.sh` → `./pi-ready.sh` |
+| `requirements.txt` / Dockerfile / deps BLE | **`./update.sh build`** (una vez; ~3–8 min en Pi 4) |
+| Imagen publicada en GHCR | `./update.sh image` (pull) |
 
 El workflow **Publish GHCR** **no se dispara** si el push solo toca docs, tests, markdown o `deploy/pi-ghcr/`.  
 Para publicar imagen en registry: cambia `nilocardmed/` o lanza **Actions → Publish GHCR → Run workflow**.
 
-```bash
-# Tras cambiar código en GitHub (o en el clone de la Pi):
-./update.sh build-local
-./pi-ready.sh
-```
-
-### Tiempos del `docker build` en la Pi (normal)
-
-| Situación | Tiempo (Pi Zero 2 W) |
-|-----------|----------------------|
-| **Primera build** o cambio de `requirements.txt` / deps BLE | **8–15 min** (apt + compilar dbus/PyGObject/Pillow) |
-| Solo cambios en `nilocardmed/*.py` | **~1–3 min** (capa final; no recompila BLE) |
-| **Iteración rápida** (sin rebuild) | **`./build-on-pi.sh --live`** → editas código y `docker compose restart nilocardmed` |
-
-5 minutos dentro del paso `RUN pip / install-ble-deps` o `apt-get` en la **primera** build es esperable; no es lo mismo que esperar GitHub Actions.
+Tras reinstall systemd (`sudo ./install-host.sh`), el servicio usa `compose.sh` y respeta el modo live en `credentials.env`.
 
 ## Día a día (imagen GHCR ya en registry)
 
@@ -114,7 +120,9 @@ Para publicar imagen en registry: cambia `nilocardmed/` o lanza **Actions → Pu
 
 | Comando | Acción |
 |---------|--------|
+| **`./update.sh fast`** | **recomendado**: código montado + restart (~10 s) |
 | `./update.sh` / `all` | bootstrap + configure (1ª vez) + host + deploy |
+| `./update.sh build` | rebuild imagen solo si cambian deps |
 | `./update.sh image` | solo `docker pull` + `up` |
 | `./update.sh scripts` | bootstrap + host (AP, permisos) |
 | `./update.sh configure` | menú cambios |

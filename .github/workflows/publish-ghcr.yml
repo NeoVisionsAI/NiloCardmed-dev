@@ -48,7 +48,8 @@ jobs:
         with:
           context: .
           file: Dockerfile
-          platforms: linux/arm/v7
+          # Pi 4 arm64 + Pi Zero armv7
+          platforms: linux/arm64,linux/arm/v7
           push: true
           # QEMU arm/v7 en ubuntu-latest es lento; la caché GHA evita recompilar BLE/apt en cada push.
           cache-from: type=gha

@@ -14,9 +14,9 @@ SupplementaryGroups=docker video dialout plugdev bluetooth
 WorkingDirectory=@DEPLOY_DIR@
 Environment=PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 ExecStartPre=/bin/bash -c 'set -a; [[ -f @DEPLOY_DIR@/credentials.env ]] && source @DEPLOY_DIR@/credentials.env; set +a; mkdir -p "${HOST_DATA_DIR:-/var/lib/nilocardmed/data}" "${HOST_LOG_DIR:-/var/lib/nilocardmed/logs}"'
-ExecStart=/usr/bin/docker compose --env-file @DEPLOY_DIR@/credentials.env up -d --remove-orphans
-ExecStop=/usr/bin/docker compose --env-file @DEPLOY_DIR@/credentials.env down
-ExecReload=/usr/bin/docker compose --env-file @DEPLOY_DIR@/credentials.env up -d --remove-orphans
+ExecStart=@DEPLOY_DIR@/compose.sh up -d --remove-orphans
+ExecStop=@DEPLOY_DIR@/compose.sh down
+ExecReload=@DEPLOY_DIR@/compose.sh up -d --remove-orphans
 TimeoutStartSec=300
 Restart=on-failure
 RestartSec=15

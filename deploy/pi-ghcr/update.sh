@@ -40,9 +40,14 @@ case "${MODE}" in
     ensure_configured
     "${DIR}/deploy.sh"
     ;;
+  fast|dev|sync)
+    ensure_configured
+    shift || true
+    "${DIR}/fast-deploy.sh" "$@"
+    ;;
   build-local|build)
     ensure_configured
-    shift
+    shift || true
     "${DIR}/build-on-pi.sh" "$@"
     "${DIR}/deploy.sh"
     ;;
@@ -52,11 +57,12 @@ case "${MODE}" in
     sudo "${DIR}/install-host.sh"
     ;;
   *)
-    echo "Uso: ./update.sh [all|image|build-local|scripts|configure|wizard|ready|ble|web]"
+    echo "Uso: ./update.sh [fast|image|build-local|all|scripts|configure|wizard|ready|ble|web]"
     echo ""
+    echo "  fast|dev|sync  RECOMENDADO Pi 4: monta código + restart (~10 s por cambio)"
     echo "  all        bootstrap + configure (1ª vez) + host + docker pull/up"
     echo "  image      pull GHCR + up (solo si hubo publish)"
-    echo "  build-local  build Docker EN LA PI (sin esperar Actions) + up"
+    echo "  build-local  rebuild imagen (solo si cambian deps/Dockerfile) + up"
     echo "  ready|go   BLE listo + abrir GUI en el monitor (./pi-ready.sh)"
     echo "  ble        solo preparar Bluetooth"
     echo "  web        solo GUI (web --local en monitor: ./pi-ready.sh web --local)"

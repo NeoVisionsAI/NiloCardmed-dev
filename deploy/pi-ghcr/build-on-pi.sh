@@ -1,10 +1,7 @@
 #!/usr/bin/env bash
 # Build nativo en la Raspberry (ARM real).
 #
-# Tiempos orientativos en Pi Zero 2 W:
-#   Primera vez / sin caché:     8–15 min (apt + compilar dbus/PyGObject/Pillow)
-#   Solo cambió nilocardmed/:   ~1–3 min (capa final)
-#   Modo --live (tras 1 build): segundos (restart contenedor, sin build)
+# Pi 4: usa ./fast-deploy.sh entre cambios (~10 s). Aquí solo build completo si hace falta.
 #
 # Uso:
 #   ./build-on-pi.sh
@@ -131,12 +128,13 @@ deploy_live() {
     docker_build_cached "${src}"
   fi
   configure_update_env_file "${CRED}" "NILOCARDMED_IMAGE" "nilocardmed:local"
-  export NILOCARDMED_LIVE_SRC="${src}"
+  configure_update_env_file "${CRED}" "NILOCARDMED_LIVE_SRC" "${src}"
+  configure_update_env_file "${CRED}" "SKIP_GHCR_PULL" "1"
   cd "${DIR}"
-  docker compose --env-file credentials.env -f compose.yaml -f compose.dev.yaml up -d --force-recreate
+  ./compose.sh up -d --force-recreate
   echo ""
   echo "Modo live: ${src}/nilocardmed → /app/nilocardmed"
-  echo "Tras editar código: docker compose --env-file credentials.env restart nilocardmed"
+  echo "Tras editar código: ./fast-deploy.sh   o   ./compose.sh restart nilocardmed"
 }
 
 SRC="$(resolve_src)"
@@ -158,4 +156,4 @@ configure_update_env_file "${CRED}" "NILOCARDMED_IMAGE" "nilocardmed:local"
 echo ""
 echo "Imagen local: nilocardmed:local (actualizado credentials.env)"
 echo "Arranque: ./deploy.sh   o   ./pi-ready.sh"
-echo "Iterar sin rebuild: ./build-on-pi.sh --live"
+echo "Siguientes cambios de código: ./fast-deploy.sh"
