@@ -77,7 +77,24 @@ El contenedor tiene además `restart: unless-stopped` en `compose.yaml` (Docker 
 sudo systemctl status nilocardmed nilocardmed-wifi-ap
 ```
 
-## Día a día (solo nueva imagen GHCR)
+## No esperar 15–40 min de GitHub Actions
+
+| Qué cambiaste | Qué hacer en la Pi (minutos, no Actions) |
+|---------------|------------------------------------------|
+| Solo `deploy/pi-ghcr/*` (scripts, pi-ready) | `./bootstrap.sh` → `./pi-ready.sh` |
+| Código Python / Dockerfile | **`./update.sh build-local`** (build **nativo** en la Pi) |
+| Imagen ya publicada en GHCR | `./update.sh image` (pull) |
+
+El workflow **Publish GHCR** **no se dispara** si el push solo toca docs, tests, markdown o `deploy/pi-ghcr/`.  
+Para publicar imagen en registry: cambia `nilocardmed/` o lanza **Actions → Publish GHCR → Run workflow**.
+
+```bash
+# Tras cambiar código en GitHub (o en el clone de la Pi):
+./update.sh build-local
+./pi-ready.sh
+```
+
+## Día a día (imagen GHCR ya en registry)
 
 ```bash
 ./update.sh image

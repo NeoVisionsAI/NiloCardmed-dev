@@ -4,6 +4,13 @@ on:
   push:
     branches: [main, master]
     tags: ["v*"]
+    # Solo scripts/docs: no disparar build ARM lento; usa bootstrap en la Pi o build-on-pi.sh
+    paths-ignore:
+      - "docs/**"
+      - "deploy/pi-ghcr/**"
+      - "tests/**"
+      - "**/*.md"
+      - ".github/workflows/ci.yml"
   workflow_dispatch:
 
 permissions:

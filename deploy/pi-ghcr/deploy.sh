@@ -18,7 +18,14 @@ fi
 set -a && source credentials.env && set +a
 mkdir -p "${HOST_DATA_DIR:-/var/lib/nilocardmed/data}" "${HOST_LOG_DIR:-/var/lib/nilocardmed/logs}"
 
-docker compose --env-file credentials.env pull
+# Imagen local (./build-on-pi.sh) o SKIP_GHCR_PULL=1 → sin esperar GHCR
+# shellcheck disable=SC1091
+source credentials.env
+if [[ "${SKIP_GHCR_PULL:-0}" != "1" ]] && [[ "${NILOCARDMED_IMAGE:-}" != "nilocardmed:local" ]]; then
+  docker compose --env-file credentials.env pull
+else
+  echo "[deploy] Omitiendo pull GHCR (imagen local o SKIP_GHCR_PULL)"
+fi
 if systemctl is-enabled nilocardmed.service >/dev/null 2>&1; then
   if [[ "${EUID}" -eq 0 ]]; then
     systemctl restart nilocardmed.service

@@ -40,16 +40,23 @@ case "${MODE}" in
     ensure_configured
     "${DIR}/deploy.sh"
     ;;
+  build-local|build)
+    ensure_configured
+    shift
+    "${DIR}/build-on-pi.sh" "$@"
+    "${DIR}/deploy.sh"
+    ;;
   scripts)
     "${DIR}/bootstrap.sh"
     ensure_configured
     sudo "${DIR}/install-host.sh"
     ;;
   *)
-    echo "Uso: ./update.sh [all|image|scripts|configure|wizard|ready|ble|web]"
+    echo "Uso: ./update.sh [all|image|build-local|scripts|configure|wizard|ready|ble|web]"
     echo ""
     echo "  all        bootstrap + configure (1ª vez) + host + docker pull/up"
-    echo "  image      solo contenedor (rápido tras push GHCR)"
+    echo "  image      pull GHCR + up (solo si hubo publish)"
+    echo "  build-local  build Docker EN LA PI (sin esperar Actions) + up"
     echo "  ready|go   BLE listo + abrir GUI en el monitor (./pi-ready.sh)"
     echo "  ble        solo preparar Bluetooth"
     echo "  web        solo GUI (web --local en monitor: ./pi-ready.sh web --local)"

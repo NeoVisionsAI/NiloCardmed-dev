@@ -18,6 +18,7 @@ FILES=(
   install-host.sh
   nilocardmed.service.in
   pi-ready.sh
+  build-on-pi.sh
   README.md
 )
 
