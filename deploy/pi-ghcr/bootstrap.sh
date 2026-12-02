@@ -27,6 +27,7 @@ FILES=(
   build-on-pi.sh
   pull-and-setup.sh
   go.sh
+  status.sh
   README.md
 )
 

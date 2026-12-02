@@ -117,6 +117,7 @@ main() {
   echo "  Iteración código:  ./update.sh fast"
   echo "  Actualizar todo:   ./go.sh"
   echo "  BLE nombre/clave:  ver salida de pi-ready arriba"
+  echo "  Estado:      ./status.sh"
   echo "══════════════════════════════════════════════════════"
 }
 

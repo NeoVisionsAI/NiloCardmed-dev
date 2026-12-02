@@ -52,6 +52,21 @@ PY
   fi
 }
 
+configure_delete_env_file_key() {
+  local file="$1"
+  local key="$2"
+  [[ -f "${file}" ]] || return 0
+  python3 - "$file" "$key" <<'PY'
+import sys
+from pathlib import Path
+
+path = Path(sys.argv[1])
+key = sys.argv[2] + "="
+lines = [ln for ln in path.read_text(encoding="utf-8").splitlines() if not ln.startswith(key)]
+path.write_text("\n".join(lines) + ("\n" if lines else ""), encoding="utf-8")
+PY
+}
+
 configure_read_env_value() {
   local file="$1"
   local key="$2"

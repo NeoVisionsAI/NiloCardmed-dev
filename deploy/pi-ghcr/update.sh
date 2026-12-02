@@ -46,7 +46,7 @@ case "${MODE}" in
   fast|dev|sync)
     ensure_configured
     shift || true
-    "${DIR}/fast-deploy.sh" "$@"
+    "${DIR}/fast-deploy.sh" --live "$@"
     ;;
   build-local|build)
     ensure_configured
