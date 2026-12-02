@@ -20,7 +20,7 @@ done
 
 if ! ${need_install}; then
   echo "[ensure-prereqs] curl y git OK"
-  return 0
+  exit 0
 fi
 
 echo "[ensure-prereqs] Instalando paquetes base (apt update + curl, git, ca-certificates)…"
