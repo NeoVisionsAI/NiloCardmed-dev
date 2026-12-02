@@ -60,11 +60,17 @@ _update_deploy_env() {
   if [[ -w "${deploy_file}" ]]; then
     configure_update_env_file "${deploy_file}" "${key}" "${val}"
   else
-    sudo bash -c "
-      # shellcheck source=configure-lib.sh
-      source \"${DIR}/configure-lib.sh\"
-      configure_update_env_file \"${deploy_file}\" \"${key}\" \"${val}\"
-    "
+    local helper
+    helper="$(mktemp)"
+    cat >"${helper}" <<SCRIPT
+#!/usr/bin/env bash
+# shellcheck source=configure-lib.sh
+source '${DIR}/configure-lib.sh'
+configure_update_env_file '${deploy_file}' '${key}' '${val}'
+SCRIPT
+    chmod +x "${helper}"
+    sudo bash "${helper}"
+    rm -f "${helper}"
   fi
 }
 

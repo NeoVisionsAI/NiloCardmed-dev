@@ -19,13 +19,49 @@ FILES=(
   nilocardmed.service.in
   pi-ready.sh
   README.md
-  bootstrap.sh
 )
 
 mkdir -p "${DIR}"
+
+fetch_file() {
+  local name="$1"
+  local dest="${DIR}/${name}"
+  local tmp="${dest}.tmp.$$"
+  if ! curl -fsSL "${BASE}/${name}" -o "${tmp}"; then
+    echo "[bootstrap] ERROR: no se pudo descargar ${name} desde ${BASE}/${name}" >&2
+    rm -f "${tmp}"
+    return 1
+  fi
+  if [[ "${name}" == *.sh ]] && ! head -1 "${tmp}" | grep -q '^#!/'; then
+    echo "[bootstrap] ERROR: ${name} no parece un script shell (¿404 HTML?)" >&2
+    head -3 "${tmp}" >&2 || true
+    rm -f "${tmp}"
+    return 1
+  fi
+  mv -f "${tmp}" "${dest}"
+}
+
 for f in "${FILES[@]}"; do
-  curl -fsSL "${BASE}/${f}" -o "${DIR}/${f}"
+  fetch_file "${f}"
 done
+
+# Actualizar bootstrap al final (evita romper el script en ejecución)
+fetch_file "bootstrap.sh"
+
 chmod +x "${DIR}"/*.sh 2>/dev/null || true
-bash -n "${DIR}/bootstrap.sh"
+
+failed=0
+for sh in "${DIR}"/*.sh; do
+  [[ -f "${sh}" ]] || continue
+  if ! bash -n "${sh}"; then
+    echo "[bootstrap] ERROR de sintaxis en: ${sh}" >&2
+    failed=1
+  fi
+done
+
+if [[ "${failed}" -ne 0 ]]; then
+  echo "[bootstrap] Corrige la red o copia el bundle desde el PC: scp -r deploy/pi-ghcr pi@<IP>:~/nilocardmed-pi/" >&2
+  exit 1
+fi
+
 echo "Bootstrap OK en ${DIR}"
