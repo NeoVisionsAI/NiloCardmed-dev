@@ -184,6 +184,23 @@ EOF
   configure_update_env_file "${deploy_file}" "WIFI_AP_IP" "192.192.192.192"
 }
 
+configure_ensure_host_data_dirs() {
+  local data="${1:-/var/lib/nilocardmed/data}"
+  local logs="${2:-/var/lib/nilocardmed/logs}"
+  if mkdir -p "${data}" "${logs}" 2>/dev/null; then
+    return 0
+  fi
+  if command -v sudo >/dev/null 2>&1; then
+    sudo mkdir -p "${data}" "${logs}"
+    # Contenedor suele usar UID 1000 (ver Dockerfile)
+    sudo chown -R 1000:1000 "${data}" "${logs}" 2>/dev/null || \
+      sudo chown -R "${USER}:${USER}" "${data}" "${logs}" 2>/dev/null || true
+    return 0
+  fi
+  echo "No se pueden crear ${data} y ${logs} (ejecuta: sudo mkdir -p ${data} ${logs})" >&2
+  return 1
+}
+
 configure_print_summary() {
   local cred_file="$1"
   echo ""

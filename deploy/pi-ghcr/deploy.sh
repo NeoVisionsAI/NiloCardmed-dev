@@ -16,7 +16,11 @@ fi
 # Datos persistentes en el host
 # shellcheck disable=SC1091
 set -a && source credentials.env && set +a
-mkdir -p "${HOST_DATA_DIR:-/var/lib/nilocardmed/data}" "${HOST_LOG_DIR:-/var/lib/nilocardmed/logs}"
+# shellcheck source=configure-lib.sh
+source "${DIR}/configure-lib.sh"
+configure_ensure_host_data_dirs \
+  "${HOST_DATA_DIR:-/var/lib/nilocardmed/data}" \
+  "${HOST_LOG_DIR:-/var/lib/nilocardmed/logs}"
 
 # Imagen local (./build-on-pi.sh) o SKIP_GHCR_PULL=1 → sin esperar GHCR
 # shellcheck disable=SC1091

@@ -155,7 +155,9 @@ main() {
 
   # shellcheck disable=SC1091
   set -a && source "${CRED}" && set +a
-  mkdir -p "${HOST_DATA_DIR:-/var/lib/nilocardmed/data}" "${HOST_LOG_DIR:-/var/lib/nilocardmed/logs}"
+  configure_ensure_host_data_dirs \
+    "${HOST_DATA_DIR:-/var/lib/nilocardmed/data}" \
+    "${HOST_LOG_DIR:-/var/lib/nilocardmed/logs}"
 
   "${DIR}/compose.sh" up -d --remove-orphans
   if ! ${SKIP_RESTART}; then
