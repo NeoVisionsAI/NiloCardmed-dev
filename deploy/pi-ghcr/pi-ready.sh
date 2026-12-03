@@ -171,13 +171,21 @@ cmd_ready() {
   local port base name pwd i
   port="$(configure_read_env_value "${CRED}" NILOCARDMED_HTTP__PORT || echo 8080)"
   base=""
+  local http_ok=false
   for i in 1 2 3 4 5 6 7 8 9 10; do
     if base="$(wait_http 2>/dev/null)"; then
+      http_ok=true
       break
     fi
     sleep 2
   done
-  [[ -z "${base}" ]] && base="http://127.0.0.1:${port}/"
+  if [[ "${http_ok}" != true ]]; then
+  echo ""
+  echo "[pi-ready] AVISO: HTTP no responde en el puerto ${port} tras ~20s."
+  echo "  Comprueba: ./status.sh  o  ./diagnose.sh"
+  echo "  Forzar imagen nueva: sed -i '/^SKIP_GHCR_PULL=/d' credentials.env && ./fast-deploy.sh"
+  base="http://127.0.0.1:${port}/"
+  fi
 
   name="$(configure_read_env_value "${CRED}" NILOCARDMED_BLUETOOTH__DEVICE_NAME || echo NiloCardmed)"
   pwd="$(read_login_password)"
@@ -187,7 +195,11 @@ cmd_ready() {
 
   echo ""
   echo "════════════════ NiloCardmed listo ════════════════"
-  echo "  Estado:     contenedor + HTTP + Bluetooth activados"
+  if [[ "${http_ok}" == true ]]; then
+    echo "  Estado:     contenedor + HTTP + Bluetooth activados"
+  else
+    echo "  Estado:     contenedor arriba pero HTTP SIN CONFIRMAR (revisa ./status.sh)"
+  fi
   echo ""
   echo "  WEB (configura aquí WiFi, CardMed, cámara, etc.):"
   echo "    En la Pi:     http://127.0.0.1:${port}/"

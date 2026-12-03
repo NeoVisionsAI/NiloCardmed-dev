@@ -96,7 +96,12 @@ ensure_image_ghcr() {
   ghcr_image="$(configure_read_env_value "${CRED}" "NILOCARDMED_IMAGE" 2>/dev/null || true)"
   [[ -n "${ghcr_image}" ]] || ghcr_image="ghcr.io/neovisionsai/nilocardmed:latest"
   if "${DOCKER}" image inspect "${ghcr_image}" >/dev/null 2>&1; then
-    echo "[fast] Imagen ${ghcr_image} ya local."
+    if ${DO_PULL}; then
+      echo "[fast] Actualizando ${ghcr_image} desde registry…"
+      "${DOCKER}" pull "${ghcr_image}"
+    else
+      echo "[fast] Imagen ${ghcr_image} ya local (--no-pull)."
+    fi
     return 0
   fi
   echo "[fast] Descargando ${ghcr_image}…"
@@ -129,7 +134,7 @@ deploy_ghcr() {
   ensure_image_ghcr
   configure_delete_env_file_key "${CRED}" "NILOCARDMED_LIVE_SRC"
   configure_update_env_file "${CRED}" "NILOCARDMED_LIVE_FORCE" "0"
-  configure_update_env_file "${CRED}" "SKIP_GHCR_PULL" "1"
+  configure_delete_env_file_key "${CRED}" "SKIP_GHCR_PULL"
   local img
   img="$(configure_read_env_value "${CRED}" "NILOCARDMED_IMAGE" || echo ghcr.io/neovisionsai/nilocardmed:latest)"
   configure_update_env_file "${CRED}" "NILOCARDMED_IMAGE" "${img}"
