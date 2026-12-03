@@ -71,6 +71,13 @@ def test_environment_settings_accepts_json_str_list(monkeypatch):
     assert env.bluetooth.allowed_commands_without_auth == ["auth"]
 
 
+def test_environment_public_summary_for_startup_log():
+    summary = EnvironmentSettings().public_summary()
+    assert summary["data_dir"] == "/data"
+    assert "bluetooth_enabled" in summary
+    assert "http_port" in summary
+
+
 def test_bluetooth_enabled_from_file_when_env_not_explicit(monkeypatch, tmp_path: Path):
     """Sin NILOCARDMED_BLUETOOTH__ENABLED en el entorno, enabled viene de config.json."""
     (tmp_path / "config.json").write_text(

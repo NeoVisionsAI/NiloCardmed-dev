@@ -24,6 +24,13 @@ jobs:
       - name: Validar deps BLE Docker (bookworm / sin pycairo)
         run: docker build -f docker/Dockerfile.ble-deps-test .
 
+      - name: Smoke arranque daemon
+        run: |
+          python -c "from nilocardmed.config.models import EnvironmentSettings; EnvironmentSettings().public_summary()"
+          timeout 3 env NILOCARDMED_DATA_DIR=/tmp/nilocardmed-daemon-smoke \
+            NILOCARDMED_BLUETOOTH__ENABLED=false NILOCARDMED_HTTP__ENABLED=false \
+            python -m nilocardmed.main || test $? -eq 124
+
       - name: Smoke CLI
         run: |
           NILOCARDMED_DATA_DIR=/tmp/nilocardmed-ci \

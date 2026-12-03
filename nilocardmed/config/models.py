@@ -628,6 +628,33 @@ class EnvironmentSettings(BaseSettings):
     def config_path(self) -> Path:
         return self.data_dir / self.config_filename
 
+    def public_summary(self) -> dict[str, Any]:
+        """Resumen del entorno para logs de arranque (sin secretos)."""
+        return {
+            "data_dir": str(self.data_dir),
+            "config_path": str(self.config_path),
+            "log_dir": str(self.log_dir) if self.log_dir is not None else None,
+            "log_level": self.log_level,
+            "log_structured": self.log_structured,
+            "ser_url": self.ser.url,
+            "ser_enabled": self.ser.enabled,
+            "ser_payload_mode": self.ser.payload_mode,
+            "wifi_ssid": self.wifi.ssid,
+            "wifi_enabled": self.wifi.enabled,
+            "wifi_backend": self.wifi.backend,
+            "sample_interval": self.sampling.interval_seconds,
+            "sampling_enabled": self.sampling.enabled,
+            "monitor_start": self.sampling.monitor_start,
+            "monitor_end": self.sampling.monitor_end,
+            "bluetooth_name": self.bluetooth.device_name,
+            "bluetooth_enabled": self.bluetooth.enabled,
+            "bluetooth_backend": self.bluetooth.backend,
+            "camera_device": self.camera.device_path,
+            "camera_backend": self.camera.backend,
+            "http_enabled": self.http.enabled,
+            "http_port": self.http.port,
+        }
+
     @staticmethod
     def _compare_config_value(value: Any) -> Any:
         """Valor comparable para merge env (SecretStr no se enmascara en model_dump)."""

@@ -130,6 +130,32 @@ ensure_image_local_build() {
   deps_fingerprint "${src}" >"${BUILD_CACHE}/deps.sha256"
 }
 
+verify_image_architecture() {
+  local img="$1"
+  local host img_arch
+  host="$(uname -m 2>/dev/null || echo unknown)"
+  img_arch="$("${DOCKER}" image inspect "${img}" --format '{{.Architecture}}' 2>/dev/null || echo unknown)"
+  case "${host}" in
+    aarch64)
+      if [[ "${img_arch}" != "arm64" ]]; then
+        echo "[fast] ERROR: imagen Docker es '${img_arch}' pero la Pi es aarch64 (necesitas arm64)." >&2
+        echo "  Opciones:" >&2
+        echo "    1) ./docker-cmd.sh rmi ${img} && ./fast-deploy.sh   (pull GHCR arm64)" >&2
+        echo "    2) ./update.sh build-local   (build nativo en la Pi)" >&2
+        return 1
+      fi
+      ;;
+    armv7l)
+      if [[ "${img_arch}" == "arm64" ]]; then
+        echo "[fast] ERROR: imagen arm64 en Pi 32-bit (armv7l)." >&2
+        return 1
+      fi
+      ;;
+  esac
+  echo "[fast] Imagen ${img_arch} compatible con host ${host}."
+  return 0
+}
+
 deploy_ghcr() {
   ensure_image_ghcr
   configure_delete_env_file_key "${CRED}" "NILOCARDMED_LIVE_SRC"
@@ -138,6 +164,7 @@ deploy_ghcr() {
   local img
   img="$(configure_read_env_value "${CRED}" "NILOCARDMED_IMAGE" || echo ghcr.io/neovisionsai/nilocardmed:latest)"
   configure_update_env_file "${CRED}" "NILOCARDMED_IMAGE" "${img}"
+  verify_image_architecture "${img}"
 }
 
 deploy_live() {
