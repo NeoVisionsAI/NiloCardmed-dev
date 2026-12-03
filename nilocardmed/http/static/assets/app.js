@@ -845,13 +845,17 @@
   $("#btn-capture-interval-save").addEventListener("click", () => runQueued(async () => {
     const raw = $("#capture-interval").value.trim();
     const interval = parseInt(raw, 10);
-    if (!interval || interval < 1) {
-      toast("Introduce un intervalo válido (≥ 1 s).");
+    if (Number.isNaN(interval) || interval < 0) {
+      toast("Intervalo inválido (0 = bajo demanda, ≥1 = periódico).");
       return;
     }
     try {
       await apiCommand("sampling_set_interval", { interval_seconds: interval });
-      toast(`Intervalo guardado: ${interval} s.`);
+      toast(
+        interval === 0
+          ? "Modo bajo demanda (BLE sample_request)."
+          : `Intervalo periódico: ${interval} s.`
+      );
       await refreshDashboard();
     } catch (e) {
       setBanner(formatError(e));

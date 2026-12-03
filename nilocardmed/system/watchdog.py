@@ -85,6 +85,8 @@ class Watchdog:
         sampling = config.sampling
         if not sampling.enabled:
             return False
+        if sampling.interval_seconds == 0:
+            return False
 
         window = evaluate_window(sampling)
         if not window.active:

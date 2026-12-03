@@ -172,7 +172,11 @@ class SamplingSettings(BaseModel):
     """Parámetros del muestreo periódico de imágenes."""
 
     enabled: bool = True
-    interval_seconds: int = Field(default=60, ge=1)
+    interval_seconds: int = Field(
+        default=0,
+        ge=0,
+        description="Segundos entre capturas; 0 = solo bajo demanda (comando BLE sample_request)",
+    )
     monitor_start: int = Field(default=-1, description="Epoch de inicio; -1 = sin límite")
     monitor_end: int = Field(default=-1, description="Epoch de fin; -1 = sin límite")
     after_window_behavior: Literal["stop", "idle"] = Field(
@@ -552,7 +556,7 @@ class CameraSettings(BaseModel):
 
 
 class NiloNodeSettings(BaseModel):
-    """Comprobación de enlace con Nilo-Node (WiFi cuyo SSID contiene nilo + node)."""
+    """Enlace con Nilo-Node (health por WiFi y/o recepción de muestras por BLE)."""
 
     health_path: str = "/health"
     health_base_url: str | None = Field(
@@ -560,6 +564,14 @@ class NiloNodeSettings(BaseModel):
         description="URL base override; si None se usa http://{gateway WiFi}",
     )
     timeout_seconds: int = Field(default=8, ge=1, le=60)
+    ble_push_samples_enabled: bool = Field(
+        default=False,
+        description="Tras cada muestreo, notifica JPEG por GATT TX al cliente BLE conectado",
+    )
+    ble_push_require_client: bool = Field(
+        default=True,
+        description="Si true, solo intenta push cuando hay cliente GATT con notify activo",
+    )
 
 
 class HttpSettings(BaseModel):

@@ -174,7 +174,7 @@
           <div id="interval-panel" class="cardmed-subpanel" hidden>
             <label for="capture-interval">Intervalo (segundos)</label>
             <div class="inline-row">
-              <input id="capture-interval" type="number" class="input-text input-text--narrow" min="1" max="86400" value="60">
+              <input id="capture-interval" type="number" class="input-text input-text--narrow" min="0" max="86400" value="0" title="0 = bajo demanda (BLE sample_request)">
               <button type="button" id="btn-capture-interval-save" class="btn btn--primary">Guardar</button>
             </div>
           </div>

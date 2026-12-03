@@ -50,6 +50,16 @@ if os.environ.get("NILOCARDMED_HTTP__BIND_AP_ONLY", "").strip().lower() in ("0",
 if os.environ.get("NILOCARDMED_HTTP__HOST"):
     cfg.setdefault("http", {})["host"] = os.environ["NILOCARDMED_HTTP__HOST"]
 
+push = env_bool("NILOCARDMED_NILO_NODE__BLE_PUSH_SAMPLES_ENABLED")
+if push is not None:
+    cfg.setdefault("nilo_node", {})["ble_push_samples_enabled"] = push
+pause_wifi = env_bool("NILOCARDMED_RESILIENCE__PAUSE_SAMPLING_WITHOUT_WIFI")
+if pause_wifi is not None:
+    cfg.setdefault("resilience", {})["pause_sampling_without_wifi"] = pause_wifi
+iv = os.environ.get("NILOCARDMED_SAMPLING__INTERVAL_SECONDS", "").strip()
+if iv.isdigit():
+    cfg.setdefault("sampling", {})["interval_seconds"] = int(iv)
+
 with open(path, "w", encoding="utf-8") as f:
     json.dump(cfg, f, indent=2, ensure_ascii=False)
     f.write("\n")

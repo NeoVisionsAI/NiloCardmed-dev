@@ -200,6 +200,21 @@ configure_apply_core_env() {
   if [[ -n "${nilo_health}" ]]; then
     configure_update_env_file "${cred_file}" "NILOCARDMED_NILO_NODE__HEALTH_BASE_URL" "${nilo_health}"
   fi
+  configure_apply_hospital_ble_profile "${cred_file}"
+}
+
+configure_apply_hospital_ble_profile() {
+  local cred_file="$1"
+  # Hospital: BLE 24/7 (supervisor), muestreo sin depender de WiFi STA, push a Nilo-Node por GATT.
+  configure_update_env_file "${cred_file}" "NILOCARDMED_RESILIENCE__BLUETOOTH_SUPERVISOR_ENABLED" "true"
+  configure_update_env_file "${cred_file}" "NILOCARDMED_RESILIENCE__BLUETOOTH_KEEP_DISCOVERABLE_ENABLED" "true"
+  configure_update_env_file "${cred_file}" "NILOCARDMED_RESILIENCE__BLUETOOTH_HEALTH_CHECK_INTERVAL_SECONDS" "30"
+  configure_update_env_file "${cred_file}" "NILOCARDMED_RESILIENCE__PAUSE_SAMPLING_WITHOUT_WIFI" "false"
+  configure_update_env_file "${cred_file}" "NILOCARDMED_SAMPLING__INTERVAL_SECONDS" "0"
+  configure_update_env_file "${cred_file}" "NILOCARDMED_NILO_NODE__BLE_PUSH_SAMPLES_ENABLED" "true"
+  configure_update_env_file "${cred_file}" "NILOCARDMED_NILO_NODE__BLE_PUSH_REQUIRE_CLIENT" "true"
+  configure_update_env_file "${cred_file}" "NILOCARDMED_HTTP__ENABLED" "true"
+  configure_update_env_file "${cred_file}" "NILOCARDMED_HTTP__BIND_AP_ONLY" "false"
 }
 
 configure_sync_host_deploy_env() {

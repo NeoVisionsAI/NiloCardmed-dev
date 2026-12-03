@@ -66,11 +66,23 @@ class BluetoothBackend(ABC):
             return frames[0]
         return b"\n".join(frames)
 
+    def push_tx_frames(self, frames: list[bytes]) -> bool:
+        """Notificaciones TX espontáneas (implementación opcional en backends reales)."""
+        return False
+
 
 class MockBluetoothBackend(BluetoothBackend):
     """Backend en memoria para pruebas del protocolo sin hardware BLE."""
 
     name = "mock"
+
+    def __init__(self, settings: BluetoothSettings, router: CommandRouter) -> None:
+        super().__init__(settings, router)
+        self.pushed_frames: list[list[bytes]] = []
+
+    def push_tx_frames(self, frames: list[bytes]) -> bool:
+        self.pushed_frames.append(list(frames))
+        return True
 
     def start(self, shutdown: threading.Event) -> None:
         logger.info("Backend Bluetooth mock en ejecución (sin GATT real)")
@@ -219,6 +231,21 @@ class BluezBluetoothBackend(BluetoothBackend):
 
     def _schedule_tx_delivery(self, frames: list[bytes]) -> None:
         self._mainloop_tx_queue.put(frames)
+
+    def push_tx_frames(self, frames: list[bytes]) -> bool:
+        if not frames or self._tx_characteristic is None:
+            return False
+        self._schedule_tx_delivery(frames)
+        try:
+            import gi
+
+            gi.require_version("GLib", "2.0")
+            from gi.repository import GLib
+
+            GLib.idle_add(self._run_pending_mainloop_actions_once)
+        except Exception as exc:
+            logger.debug("push_tx_frames idle: %s", exc)
+        return True
 
     def _poll_tx_responses(self) -> bool:
         try:

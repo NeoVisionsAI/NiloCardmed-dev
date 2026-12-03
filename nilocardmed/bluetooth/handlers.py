@@ -272,21 +272,79 @@ def handle_camera_test(ctx: CommandContext, request: CommandRequest) -> dict[str
 def handle_sampling_get(ctx: CommandContext, _request: CommandRequest) -> dict[str, Any]:
     config = ctx.config_manager.get()
     window = evaluate_window(config.sampling)
+    mode = "on_demand" if config.sampling.interval_seconds == 0 else "periodic"
     return {
         "sampling": config.sampling.model_dump(),
         "window": window.to_dict(),
+        "mode": mode,
     }
 
 
 def handle_sampling_set_interval(ctx: CommandContext, request: CommandRequest) -> dict[str, Any]:
     interval = int(_require_payload_field(request, "interval_seconds"))
-    if interval < 1:
-        raise BluetoothCommandError("invalid_parameter", "interval_seconds debe ser >= 1")
+    if interval < 0:
+        raise BluetoothCommandError("invalid_parameter", "interval_seconds debe ser >= 0")
 
     config = ctx.config_manager.get()
     config.sampling.interval_seconds = interval
     _save_config_and_trace(ctx, config, "intervalo de muestreo", interval_seconds=interval)
-    return {"interval_seconds": interval}
+    mode = "on_demand" if interval == 0 else "periodic"
+    return {"interval_seconds": interval, "mode": mode}
+
+
+def handle_sample_request(ctx: CommandContext, request: CommandRequest) -> dict[str, Any]:
+    """Captura + envío (SER si aplica) + push BLE opcional. Uso con interval_seconds=0."""
+    from pathlib import Path
+
+    from nilocardmed.bluetooth.sample_push import last_sample_cache, maybe_push_sample_ble
+    from nilocardmed.sampler.engine import SamplerEngine
+
+    config = ctx.config_manager.get()
+    push_ble = request.payload.get("push_ble")
+    if push_ble is None:
+        push_ble = config.nilo_node.ble_push_samples_enabled
+    elif isinstance(push_ble, str):
+        push_ble = push_ble.strip().lower() in ("1", "true", "yes", "on")
+
+    engine = SamplerEngine(ctx.config_manager, ctx.env)
+    cycle = engine.run_once(push_ble_after=False)
+
+    out: dict[str, Any] = {
+        "success": cycle.success,
+        "capture_path": cycle.capture_path,
+        "capture_backend": cycle.capture_backend,
+        "captured_at": cycle.captured_at.isoformat() if cycle.captured_at else None,
+        "upload_skipped": cycle.skipped_upload,
+        "upload_error": cycle.upload_error,
+        "storage_action": cycle.storage_action,
+        "mode": "on_demand",
+    }
+    if not cycle.success:
+        out["capture_error"] = cycle.capture_error
+        return out
+
+    ble_push = False
+    if push_ble and cycle.capture_path and cycle.captured_at:
+        ble_push = maybe_push_sample_ble(
+            Path(cycle.capture_path),
+            cycle.captured_at,
+            config,
+        )
+
+    capture_id = None
+    try:
+        capture_id = last_sample_cache().get().capture_id
+    except LookupError:
+        pass
+
+    out["ble_push"] = ble_push
+    out["capture_id"] = capture_id
+    if capture_id:
+        out["pull_fallback"] = {
+            "metadata_cmd": "sample_latest_metadata",
+            "chunk_cmd": "sample_latest_chunk",
+        }
+    return out
 
 
 def handle_sampling_set_window(ctx: CommandContext, request: CommandRequest) -> dict[str, Any]:
@@ -400,6 +458,30 @@ def handle_wifi_status(ctx: CommandContext, request: CommandRequest) -> dict[str
     return status.to_dict()
 
 
+def handle_sample_latest_metadata(ctx: CommandContext, request: CommandRequest) -> dict[str, Any]:
+    from nilocardmed.bluetooth.sample_push import last_sample_cache
+
+    capture_id = request.payload.get("capture_id")
+    try:
+        return last_sample_cache().get(capture_id).metadata()
+    except LookupError as exc:
+        raise BluetoothCommandError("no_capture_available", str(exc)) from exc
+
+
+def handle_sample_latest_chunk(ctx: CommandContext, request: CommandRequest) -> dict[str, Any]:
+    from nilocardmed.bluetooth.sample_push import last_sample_cache
+
+    capture_id = request.payload.get("capture_id")
+    index = request.payload.get("index", request.payload.get("chunk", 0))
+    try:
+        cap = last_sample_cache().get(capture_id)
+        return cap.chunk(int(index))
+    except LookupError as exc:
+        raise BluetoothCommandError("no_capture_available", str(exc)) from exc
+    except (TypeError, ValueError, IndexError) as exc:
+        raise BluetoothCommandError("invalid_parameter", str(exc)) from exc
+
+
 def handle_wifi_test(ctx: CommandContext, _request: CommandRequest) -> dict[str, Any]:
     config = ctx.config_manager.get()
     service = WifiService(config.wifi, config_manager=ctx.config_manager)
@@ -449,6 +531,9 @@ def register_operation_handlers(router) -> None:
         ("battery_status", handle_battery_status, ["power_status", "battery"]),
         ("storage_status", handle_storage_status, []),
         ("sampler_history", handle_sampler_history, []),
+        ("sample_latest_metadata", handle_sample_latest_metadata, ["sampler_last_metadata"]),
+        ("sample_latest_chunk", handle_sample_latest_chunk, ["sampler_last_chunk"]),
+        ("sample_request", handle_sample_request, ["sample_on_demand", "request_sample"]),
         ("events_list", handle_events_list, []),
         ("time_get", handle_time_get, []),
         ("time_sync", handle_time_sync, []),

@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import json
 import logging
 import threading
 import time
+from typing import Any
 
 from nilocardmed.bluetooth.adapter_visibility import ensure_adapter_visibility
 from nilocardmed.bluetooth.backends import BluetoothBackend, select_backend
@@ -143,6 +145,21 @@ class BluetoothService:
         if self._backend is None:
             return False
         return self._backend.is_healthy()
+
+    def push_json_notify(self, payload: dict[str, Any]) -> bool:
+        """Envía JSON por TX notify (sin petición RX previa)."""
+        if self._backend is None:
+            return False
+        try:
+            encoded = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+            frames = self._backend._transport.framer.encode_frames(encoded)  # noqa: SLF001
+            push = getattr(self._backend, "push_tx_frames", None)
+            if not callable(push):
+                return False
+            return bool(push(frames))
+        except Exception:
+            logger.exception("push_json_notify falló (cmd=%s)", payload.get("cmd"))
+            return False
 
     @property
     def is_started(self) -> bool:

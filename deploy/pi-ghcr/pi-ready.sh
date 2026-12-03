@@ -82,6 +82,7 @@ enable_runtime_flags() {
   configure_update_env_file "${CRED}" "NILOCARDMED_HTTP__BIND_AP_ONLY" "false"
   configure_update_env_file "${CRED}" "NILOCARDMED_HTTP__HOST" "0.0.0.0"
   configure_update_env_file "${CRED}" "NILOCARDMED_BLE_HOST_MINIMAL" "true"
+  configure_apply_hospital_ble_profile "${CRED}"
 
   local deploy_file="${INSTALL_DIR}/deploy.env"
   sudo mkdir -p "${INSTALL_DIR}"

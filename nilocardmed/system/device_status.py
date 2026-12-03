@@ -103,6 +103,7 @@ def build_device_status(ctx: CommandContext) -> dict[str, Any]:
     sampling = {
         "enabled": config.sampling.enabled,
         "interval_seconds": config.sampling.interval_seconds,
+        "mode": "on_demand" if config.sampling.interval_seconds == 0 else "periodic",
         "monitor_start": config.sampling.monitor_start,
         "monitor_end": config.sampling.monitor_end,
         "window_active": window.active,

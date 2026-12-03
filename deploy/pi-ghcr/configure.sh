@@ -92,10 +92,10 @@ run_wizard() {
   [[ -n "${nilo_in}" ]] && nilo_health="${nilo_in}"
   echo ""
 
-  # --- Intervalo ---
-  local interval="60"
-  interval="$(configure_read_env_value "${CRED}" NILOCARDMED_SAMPLING__INTERVAL_SECONDS || echo 60)"
-  read -r -p "Intervalo captura (segundos) [${interval}]: " int_in </dev/tty || true
+  # --- Intervalo (0 = bajo demanda por BLE sample_request) ---
+  local interval="0"
+  interval="$(configure_read_env_value "${CRED}" NILOCARDMED_SAMPLING__INTERVAL_SECONDS || echo 0)"
+  read -r -p "Intervalo captura seg (0=bajo demanda BLE) [${interval}]: " int_in </dev/tty || true
   [[ -n "${int_in}" && "${int_in}" =~ ^[0-9]+$ ]] && interval="${int_in}"
   echo ""
 

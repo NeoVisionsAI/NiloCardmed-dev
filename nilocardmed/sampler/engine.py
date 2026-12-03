@@ -130,6 +130,19 @@ class SamplerEngine:
                         break
                     continue
 
+                if sampling.interval_seconds == 0:
+                    telemetry.record_sampler_tick(pause_reason="on_demand")
+                    if self._wait(
+                        shutdown,
+                        sampling.tick_sleep_seconds,
+                        sampling.tick_sleep_seconds,
+                        config=config,
+                        pending_mode="drain",
+                        storage=storage,
+                    ):
+                        break
+                    continue
+
                 telemetry.record_sampler_tick(pause_reason=None)
                 cycle = self.run_once(config, storage=storage)
                 if self._record_cycle(cycle, sampling):
@@ -158,6 +171,7 @@ class SamplerEngine:
         config: AppConfig | None = None,
         *,
         storage: StorageManager | None = None,
+        push_ble_after: bool | None = None,
     ) -> SampleCycleResult:
         """Ejecuta un único ciclo de captura y envío."""
         config = config or self._config_manager.get()
@@ -179,6 +193,25 @@ class SamplerEngine:
         except CameraError as exc:
             logger.error("Error de captura en ciclo de muestreo: %s", exc)
             return SampleCycleResult(success=False, capture_error=str(exc))
+
+        auto_push = push_ble_after
+        if auto_push is None:
+            auto_push = (
+                config.nilo_node.ble_push_samples_enabled
+                and config.sampling.interval_seconds > 0
+            )
+        if auto_push and capture.output_path.exists():
+            try:
+                from nilocardmed.bluetooth.sample_push import maybe_push_sample_ble
+
+                maybe_push_sample_ble(
+                    capture.output_path,
+                    capture.captured_at,
+                    config,
+                    device_path=config.camera.device_path,
+                )
+            except Exception:
+                logger.exception("Push BLE de muestra fallido")
 
         upload_result = None
         upload_error = None
